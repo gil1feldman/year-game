@@ -218,7 +218,9 @@ function pickDistractors(y, allYears, rand){
 
 function buildQuestions(day, seed){
   const rand = rng(seed);
-  const ok = it => it.t.length >= 12 && it.t.length <= 190;
+  // פריטים שמופיעה בהם שנה או טווח שנים (גם בסוגריים) לא נכנסים - הם עלולים להסגיר את התשובה
+  const YEARISH = /(^|[^\d,.])(1\d{3}|20\d{2})(?![\d,])|\(\s*[^)]*\b\d{3,4}\b[^)]*\)/;
+  const ok = it => it.t.length >= 12 && it.t.length <= 190 && !YEARISH.test(it.t);
   const allYears = [...new Set(["events","births","deaths"].flatMap(c => day[c].map(it => it.y)))];
   const used = new Set(), qs = [];
   const mix = [...shuffle([...MIX], rand), ...shuffle([...MIX], rand)];
@@ -241,7 +243,24 @@ function buildQuestions(day, seed){
     qs.push({ cat: it._c || cat, y: it.y, t: it.t, m: it.m, options: shuffle([it.y, ...distract], rand) });
     if (qs.length === ROUNDS) break;
   }
-  return qs;
+  return mixOrder(qs, rand);
+}
+
+// סדר אקראי, בלי שתי שאלות רצופות מאותו סוג (כשאפשר)
+function mixOrder(qs, rand){
+  const left = shuffle([...qs], rand), out = [];
+  while (left.length){
+    const prev = out.length ? out[out.length-1].cat : null;
+    const counts = {}; left.forEach(q => counts[q.cat] = (counts[q.cat]||0) + 1);
+    // קודם הסוג שנשארו ממנו הכי הרבה, כדי שלא ייתקע בסוף רצף של אותו סוג
+    const opts = left.filter(q => q.cat !== prev);
+    const pickFrom = opts.length ? opts : left;
+    const max = Math.max(...pickFrom.map(q => counts[q.cat]));
+    const best = pickFrom.filter(q => counts[q.cat] === max);
+    const q = best[Math.floor(rand() * best.length)];
+    out.push(q); left.splice(left.indexOf(q), 1);
+  }
+  return out;
 }
 
 /* ======================= מסכים ======================= */
