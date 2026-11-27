@@ -453,22 +453,31 @@ function showSummary(res, practice, fresh=false){
 /* ======================= השוואה לשחקנים (Apps Script) ======================= */
 async function loadBoard(res, fresh){
   const box = $("#board");
-  try {
-    let stats;
-    const st = store();
-    if (fresh || !st.sent || !st.sent[res.date]){
-      const body = { date: res.date, player: playerId(), name: st.name || "", score: res.total, correct: res.correct, avgTime: res.avgTime };
-      const r = await fetch(SCRIPT_URL, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) });
-      stats = await r.json();
-      if (stats.ok){ const s2 = store(); s2.sent = s2.sent || {}; s2.sent[res.date] = true; save(s2); }
-    } else {
-      const r = await fetch(`${SCRIPT_URL}?date=${res.date}&player=${encodeURIComponent(playerId())}`);
-      stats = await r.json();
+  const st = store();
+  const needPost = fresh || !st.sent || !st.sent[res.date];
+  // בעומס השרת עונה "busy" - מנסים שוב עם המתנה הולכת וגדלה (ופיזור אקראי, שלא כולם ינסו יחד)
+  for (let attempt = 0; attempt < 6; attempt++){
+    try {
+      let r;
+      if (needPost){
+        const body = { date: res.date, player: playerId(), name: st.name || "", score: res.total, correct: res.correct, avgTime: res.avgTime };
+        r = await fetch(SCRIPT_URL, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) });
+      } else {
+        r = await fetch(`${SCRIPT_URL}?date=${res.date}&score=${res.total}&player=${encodeURIComponent(playerId())}`);
+      }
+      const stats = await r.json();
+      if (stats.ok){
+        if (needPost){ const s2 = store(); s2.sent = s2.sent || {}; s2.sent[res.date] = true; save(s2); }
+        box.innerHTML = boardHtml(stats, res);
+        return;
+      }
+      if (!stats.retry) throw new Error(stats.error || "תשובה לא תקינה מהשרת");
+    } catch(e){
+      if (attempt === 5){ box.innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שלך שמורה במכשיר הזה, ותישלח בפעם הבאה שתיכנס/י.</div>`; return; }
     }
-    if (!stats.ok) throw new Error(stats.error || "תשובה לא תקינה מהשרת");
-    box.innerHTML = boardHtml(stats, res);
-  } catch(e){
-    box.innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה (${esc(e.message)}). התוצאה שלך שמורה במכשיר הזה.</div>`;
+    const wait = Math.min(15000, 800 * 2 ** attempt) * (0.5 + Math.random());
+    if (attempt === 1) box.innerHTML = '<div class="block"><div class="loader">יש הרבה שחקנים כרגע, עוד רגע</div></div>';
+    await new Promise(r => setTimeout(r, wait));
   }
 }
 
