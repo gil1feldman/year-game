@@ -68,6 +68,10 @@ button{font-family:inherit}
 .cat{font-weight:700;font-size:.95rem;display:inline-flex;align-items:center;gap:8px}
 .cat::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
 .cat.events{color:var(--events)} .cat.births{color:var(--births)} .cat.deaths{color:var(--deaths)}
+/* בסבב עצמו: סוג השאלה בולט - תווית מלאה בצבע */
+.round-head .cat{font-size:1.25rem;color:#fff;padding:5px 16px 5px 14px;border-radius:999px;gap:0}
+.round-head .cat::before{display:none}
+.round-head .cat.events{background:var(--events)} .round-head .cat.births{background:var(--births)} .round-head .cat.deaths{background:var(--deaths)}
 .secs{font-family:var(--display);font-size:2.2rem;line-height:1;color:var(--soft);min-width:2ch;text-align:left}
 .secs.hurry{color:var(--bad)}
 .clue{font-size:1.3rem;font-weight:500;line-height:1.55;min-height:5.2em;margin:0}
@@ -361,7 +365,7 @@ function showIntro(){
   const weekday = new Intl.DateTimeFormat("he-IL", {weekday:"long"}).format(d);
   const sk = streakInfo();
   const modeTag = G.mode === "free" ? '<span class="tag">משחק חופשי</span>' : G.mode === "practice" ? '<span class="tag">תרגול</span>' : "";
-  const streakLine = daily && sk.cur > 0
+  const streakLine = daily && sk.cur >= 2
     ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף. שחק/י היום כדי לשמור על הרצף.</p>` : "";
   const modeRule = daily
     ? `<li><b>האתגר היומי:</b> כולם מקבלים היום את אותן שאלות, ורק הוא נכנס לטבלה</li>`
@@ -510,7 +514,7 @@ function showSummary(res, mode, fresh=false){
   const daily = mode === "daily";
   const sk = streakInfo();
   const tag = mode === "free" ? '<span class="tag">משחק חופשי</span>' : mode === "practice" ? '<span class="tag">תרגול</span>' : "";
-  const streakBox = daily ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף${sk.best > sk.cur ? `. השיא שלך: ${sk.best}` : ""}</p>` : "";
+  const streakBox = daily && sk.cur >= 2 ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף${sk.best > sk.cur ? `. השיא שלך: ${sk.best}` : ""}</p>` : "";
   const freeNote = mode === "free" && res.freeGames > 1 ? `<p class="small-note">משחק חופשי מספר ${res.freeGames} היום. השיא שלך במשחק חופשי היום: ${res.freeBest}.</p>` : "";
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
     <div class="result">
