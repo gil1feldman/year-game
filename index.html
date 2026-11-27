@@ -127,6 +127,38 @@ details.rounds[open] summary::after{content:"−"}
 .tag{font-family:Rubik;font-size:.8rem;font-weight:500;background:var(--sun);color:var(--ink);border-radius:6px;padding:2px 8px;vertical-align:middle}
 footer{text-align:center;color:var(--soft);font-size:.78rem;margin-top:30px}
 footer a{color:var(--soft)}
+/* מסכים נמוכים (נייד): הכול נכנס בלי גלילה במהלך הסבב */
+@media (max-height:780px){
+  body{font-size:16px}
+  .wrap{padding:10px 12px 28px}
+  .brand{margin-bottom:10px}
+  .brand h1{font-size:2.1rem}
+  .binding{height:24px}
+  .page-body{padding:14px 16px 16px}
+  .day{padding:8px 0 0}
+  .day .num{font-size:7.5rem}
+  .day .month{font-size:2.2rem}
+  .lead{margin:10px 0 2px}
+  .rules{margin-top:8px;font-size:.9rem}
+  .rules li{padding:4px 0}
+  .name{margin-top:12px;padding:9px 12px}
+  .actions{margin-top:14px}
+  .round-head{margin-bottom:8px}
+  .clue{font-size:1.15rem;min-height:4.7em;line-height:1.45}
+  .opts{gap:8px;margin-top:12px}
+  .opt{font-size:2.4rem;padding:13px 8px 10px}
+  .feedback{margin-top:8px}
+  .track{margin-top:12px}
+  .result .big{font-size:7rem}
+  footer{margin-top:18px}
+}
+@media (max-height:660px){
+  .brand h1{font-size:1.8rem}
+  .day .num{font-size:5.8rem}
+  .clue{font-size:1.05rem;min-height:4.5em}
+  .opt{font-size:2.1rem;padding:10px 6px 8px}
+  .secs{font-size:1.8rem}
+}
 @media (max-width:380px){ .day .num{font-size:8rem} .opt{font-size:2.4rem} .result .big{font-size:7.5rem} }
 @media (prefers-reduced-motion:reduce){ .page{transition:none} .page.tear{transform:none;opacity:0} }
 </style>
@@ -275,11 +307,12 @@ async function boot(date, practice=false){
   try { day = await loadDay(key); } catch(e){ return showLoadError(e, date, practice); }
   const st = store();
   if (!practice && st.results && st.results[dateStr]) return showSummary(st.results[dateStr], false);
-  G = { date, dateStr, title: day.title, practice, questions: buildQuestions(day, practice ? String(Math.random()) : dateStr), i: 0, answers: [] };
+  G = { date, dateStr, title: day.title, practice, questions: buildQuestions(day, String(Math.random()) + Date.now()), i: 0, answers: [] };
   showIntro();
 }
 
 function showIntro(){
+  window.scrollTo(0, 0);
   const s = store(), d = G.date;
   const weekday = new Intl.DateTimeFormat("he-IL", {weekday:"long"}).format(d);
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
@@ -320,6 +353,7 @@ function trackHtml(){
 
 let timerRAF = null, roundStart = 0, locked = false;
 function showRound(){
+  window.scrollTo(0, 0);
   const q = G.questions[G.i];
   setScore(G.answers.reduce((s,a) => s + a.pts, 0));
   locked = false;
@@ -379,6 +413,7 @@ function finish(){
 }
 
 function showSummary(res, practice, fresh=false){
+  window.scrollTo(0, 0);
   setScore(null);
   const share = `באיזו שנה? ${res.title}\n${res.answers.map(a => a.correct ? "🟩" : "🟥").join("")}\n${res.total}/${res.max}`;
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
@@ -461,6 +496,7 @@ function boardHtml(s, res){
 
 /* ======================= טעינה מקומית (לבדיקה לפני העלאה) ======================= */
 function showLoadError(err, date, practice){
+  window.scrollTo(0, 0);
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body" style="text-align:center">
     <p><b>הנתונים של היום לא נטענו</b><br><span class="small-note">${esc(err.message)}</span></p>
     <p class="small-note">אם פתחת את הקובץ ישירות מהמחשב, טען את קובץ הנתונים כאן:</p>
