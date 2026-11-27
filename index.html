@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>באיזו שנה? משחק יומי מתוך לוח השנה</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Oswald:wght@500;600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#E6EBF2; --paper:#FFFFFF; --ink:#18202E; --soft:#5E6878; --line:#DCE2EA; --tile:#F2F5F9;
@@ -13,6 +13,7 @@
   --ok:#0E9F6E; --bad:#E5484D;
   --events:#2A3BD4; --births:#0E9F6E; --deaths:#7A5C99;
   --display:"Karantina", "Rubik", sans-serif;
+  --num:"Oswald", "Karantina", "Rubik", sans-serif;   /* ספרות ברורות (8 מול 0), עברית נופלת ל-Karantina */
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -161,6 +162,18 @@ footer a{color:var(--soft)}
   .secs{font-size:1.8rem}
 }
 @media (max-width:380px){ .day .num{font-size:8rem} .opt{font-size:2.4rem} .result .big{font-size:7.5rem} }
+/* מספרים: Oswald - צר כמו פוסטר, אבל עם 8 ו-0 שונים בבירור */
+.opt,.day .num,.result .big,.facts b,.rrow .yr,.secs,.versus b,.brand .score-now,.leaders li .pts{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px}
+.opt{font-size:2.3rem;padding:15px 8px 13px}
+.day .num{font-size:8rem;line-height:.95}
+.day .month{font-size:3rem;line-height:1;margin-top:4px}
+.result .big{font-size:7rem;line-height:1}
+.facts b{font-size:1.7rem}
+.rrow .yr{font-size:1.6rem}
+.versus b{font-size:3.6rem}
+@media (max-height:780px){ .opt{font-size:2rem;padding:12px 8px 10px} .day .num{font-size:6rem} .day .month{font-size:2.6rem} .result .big{font-size:5.6rem} }
+@media (max-height:660px){ .opt{font-size:1.8rem;padding:10px 6px 8px} .day .num{font-size:4.8rem} }
+@media (max-width:380px){ .opt{font-size:1.9rem} .result .big{font-size:5.4rem} }
 @media (prefers-reduced-motion:reduce){ .page{transition:none} .page.tear{transform:none;opacity:0} }
 </style>
 </head>
@@ -175,13 +188,15 @@ footer a{color:var(--soft)}
 <script>
 /* ======================= הגדרות ======================= */
 const DATA_BASE  = "data/";
+const GAME_URL   = "https://gil1feldman.github.io/year-game/";
 const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZ7MyhgwQV22otC-uq8AEpt_pkB0HI5YvSyUC9trfslaqs45bB7w34804AjkLqlwKWZg/exec";
 const ROUNDS = 10;
 const TIME_LIMIT = 10;         // שניות לסבב
 const MAX_PTS = 10, MIN_PTS = 5;
 const GRACE = 3;               // תשובה נכונה תוך GRACE שניות = ניקוד מלא
 const REVEAL_MS = 1500;
-const MIX = ["events","births","deaths","events","births","deaths","events","births","deaths","events"];
+const DAILY_RECENT = 5;      // באתגר היומי: לפחות 5 שאלות שהתשובה עליהן מ-30 השנים האחרונות
+const RECENT_YEARS = 30;
 const STORE_KEY = "yearGame_v2";
 const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const CAT_LABEL = {events:"אירוע", births:"נולד/ה", deaths:"נפטר/ה"};
@@ -249,32 +264,36 @@ function pickDistractors(y, allYears, rand){
   return null;
 }
 
-function buildQuestions(day, seed){
+function buildQuestions(day, seed, minRecent=0){
   const rand = rng(seed);
   // פריטים שמופיעה בהם שנה או טווח שנים (גם בסוגריים) לא נכנסים - הם עלולים להסגיר את התשובה
   const YEARISH = /(^|[^\d,.])(1\d{3}|20\d{2})(?![\d,])|\(\s*[^)]*\b\d{3,4}\b[^)]*\)/;
   const ok = it => it.t.length >= 12 && it.t.length <= 190 && !YEARISH.test(it.t);
+  const recentFrom = new Date().getFullYear() - RECENT_YEARS;
   const allYears = [...new Set(["events","births","deaths"].flatMap(c => day[c].map(it => it.y)))];
-  const used = new Set(), qs = [];
-  const mix = [...shuffle([...MIX], rand), ...shuffle([...MIX], rand)];
-  for (const cat of mix){
-    let pool = day[cat].filter(it => ok(it) && !used.has(it.y));
-    if (!pool.length) pool = ["events","births","deaths"].flatMap(c => day[c].filter(it => ok(it) && !used.has(it.y)).map(it => ({...it, _c:c})));
-    if (!pool.length) continue;
-    const linked = pool.filter(it => it.m);
-    if (linked.length >= 5) pool = linked;
-    // מסיחים: שנים אחרות מאותו יום, לא רחוקות מדי מהתשובה אבל גם לא צמודות אליה
-    let it = null, distract = [];
-    for (let tries = 0; tries < 30 && pool.length; tries++){
-      const cand = pool[Math.floor(rand() * pool.length)];
-      distract = pickDistractors(cand.y, allYears, rand);
-      if (distract){ it = cand; break; }
-      pool = pool.filter(x => x !== cand);
+  const used = new Set(), qs = [], count = {events:0, births:0, deaths:0};
+  for (let slot = 0; slot < ROUNDS * 2 && qs.length < ROUNDS; slot++){
+    const needRecent = qs.length < minRecent;     // קודם ממלאים את השאלות מהשנים האחרונות
+    // מעדיפים את הסוג שיש ממנו הכי מעט שאלות עד עכשיו, כדי לשמור על איזון
+    const cats = shuffle(["events","births","deaths"], rand).sort((x,y) => count[x] - count[y]);
+    let picked = null;
+    for (const cat of cats){
+      let pool = day[cat].filter(it => ok(it) && !used.has(it.y) && (!needRecent || it.y >= recentFrom));
+      const linked = pool.filter(it => it.m);
+      if (linked.length >= 5) pool = linked;
+      // מסיחים: שנים אחרות מאותו יום, לא רחוקות מדי מהתשובה אבל גם לא צמודות אליה
+      for (let tries = 0; tries < 30 && pool.length; tries++){
+        const cand = pool[Math.floor(rand() * pool.length)];
+        const distract = pickDistractors(cand.y, allYears, rand);
+        if (distract){ picked = { cat, it: cand, distract }; break; }
+        pool = pool.filter(x => x !== cand);
+      }
+      if (picked) break;
     }
-    if (!it) continue;
-    used.add(it.y);
-    qs.push({ cat: it._c || cat, y: it.y, t: it.t, m: it.m, options: shuffle([it.y, ...distract], rand) });
-    if (qs.length === ROUNDS) break;
+    if (!picked) continue;
+    const { cat, it, distract } = picked;
+    used.add(it.y); count[cat]++;
+    qs.push({ cat, y: it.y, t: it.t, m: it.m, options: shuffle([it.y, ...distract], rand) });
   }
   return mixOrder(qs, rand);
 }
@@ -311,7 +330,7 @@ async function boot(date, mode="daily"){
   const st = store();
   if (mode === "daily" && st.daily && st.daily[dateStr]) return showSummary(st.daily[dateStr], "daily", false);
   const seed = mode === "daily" ? "daily:" + dateStr : String(Math.random()) + Date.now();
-  G = { date, dateStr, title: day.title, mode, questions: buildQuestions(day, seed), i: 0, answers: [] };
+  G = { date, dateStr, title: day.title, mode, questions: buildQuestions(day, seed, mode === "daily" ? DAILY_RECENT : 0), i: 0, answers: [] };
   showIntro();
 }
 
@@ -460,12 +479,28 @@ function finish(){
   showSummary(res, G.mode, true);
 }
 
+function teaser(res){
+  // שאלת דוגמה - תמיד אירוע (בלי לשון זכר/נקבה), בלי התשובה. עדיף קצרה ומהשנים האחרונות
+  const recentFrom = new Date().getFullYear() - RECENT_YEARS;
+  const events = res.answers.filter(a => a.cat === "events").sort((x,y) => x.t.length - y.t.length);
+  if (!events.length) return "";
+  const short = events.filter(a => a.t.length <= 90);
+  const pick = short.find(a => a.y >= recentFrom) || short[0] || events[0];
+  return `באיזו שנה ${pick.t.replace(/[.\s]+$/, "")}?`;
+}
+
 function shareText(res){
-  const url = location.origin + location.pathname;
-  const sk = streakInfo();
-  const head = res.mode === "daily" ? `באיזו שנה? האתגר של ${res.title}` : `באיזו שנה? ${res.title} (משחק חופשי)`;
-  const streak = res.mode === "daily" && sk.cur > 1 ? ` 🔥${sk.cur}` : "";
-  return `${head}\n${res.answers.map(a => a.correct ? "🟩" : "🟥").join("")}\n${res.total}/${res.max}${streak}\n\nכמה מהשנים של ${res.title} אתם יודעים?\n${url}`;
+  const daily = res.mode === "daily";
+  const q = teaser(res);
+  const lines = [
+    daily ? `📅 באיזו שנה? | האתגר של ${res.title}` : `📅 באיזו שנה? | ${res.title}`,
+    "",
+    `קיבלתי ${res.total} מתוך ${res.max} 🎯`,
+  ];
+  if (daily && res.pct !== undefined && res.pct !== null) lines.push(`עקפתי ${res.pct}% מהשחקנים היום`);
+  if (q) lines.push("", daily ? "שאלה אחת מהאתגר, בלי לגלות:" : "שאלה אחת מהמשחק, בלי לגלות:", `${q} 🤔`);
+  lines.push("", `נראה אתכם 👇`, GAME_URL);
+  return lines.join("\n");
 }
 
 function showSummary(res, mode, fresh=false){
@@ -541,6 +576,10 @@ async function loadBoard(res, fresh){
       const stats = await r.json();
       if (stats.ok){
         if (needPost){ const s2 = store(); s2.sent2 = { [res.date]: true }; save(s2); }
+        if (stats.percentile !== null && stats.percentile !== undefined){
+          res.pct = stats.percentile;
+          const s3 = store(); if (s3.daily && s3.daily[res.date]){ s3.daily[res.date].pct = stats.percentile; save(s3); }
+        }
         box.innerHTML = boardHtml(stats, res);
         return;
       }
