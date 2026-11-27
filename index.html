@@ -124,6 +124,7 @@ details.rounds[open] summary::after{content:"−"}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:20px;text-align:center;margin-top:14px}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none}
 .toast.on{opacity:1}
+.streak{text-align:center;font-weight:700;margin:12px 0 0}
 .tag{font-family:Rubik;font-size:.8rem;font-weight:500;background:var(--sun);color:var(--ink);border-radius:6px;padding:2px 8px;vertical-align:middle}
 footer{text-align:center;color:var(--soft);font-size:.78rem;margin-top:30px}
 footer a{color:var(--soft)}
@@ -298,41 +299,73 @@ function mixOrder(qs, rand){
 /* ======================= מסכים ======================= */
 let G = null;
 
-async function boot(date, practice=false){
+// mode: "daily" = האתגר היומי (זהה לכולם, נכנס לטבלה) | "free" = משחק חופשי מהתאריך של היום | "practice" = תאריך אקראי
+async function boot(date, mode="daily"){
+  if (mode === "practice_again"){ date = randomDate(); mode = "practice"; }
   const key = `${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
-  const dateStr = practice ? "practice" : todayStr(date);
+  const dateStr = todayStr(date);
   setScore(null);
   app.innerHTML = '<div class="loader">טוען את דף היום</div>';
   let day;
-  try { day = await loadDay(key); } catch(e){ return showLoadError(e, date, practice); }
-  G = { date, dateStr, title: day.title, practice, questions: buildQuestions(day, String(Math.random()) + Date.now()), i: 0, answers: [] };
+  try { day = await loadDay(key); } catch(e){ return showLoadError(e, date, mode); }
+  const st = store();
+  if (mode === "daily" && st.daily && st.daily[dateStr]) return showSummary(st.daily[dateStr], "daily", false);
+  const seed = mode === "daily" ? "daily:" + dateStr : String(Math.random()) + Date.now();
+  G = { date, dateStr, title: day.title, mode, questions: buildQuestions(day, seed), i: 0, answers: [] };
   showIntro();
+}
+
+/* ---------- רצף ימים ---------- */
+function streakInfo(){
+  const daily = store().daily || {};
+  const has = d => !!daily[todayStr(d)];
+  const d = new Date();
+  const playedToday = has(d);
+  if (!playedToday) d.setDate(d.getDate() - 1);       // הרצף עדיין חי אם שיחקו אתמול
+  let cur = 0;
+  while (has(d)){ cur++; d.setDate(d.getDate() - 1); }
+  // הרצף הכי ארוך אי פעם
+  const days = Object.keys(daily).sort();
+  let best = 0, run = 0, prev = null;
+  for (const k of days){
+    const t = new Date(k + "T12:00:00");
+    run = prev && (t - prev) / 864e5 < 1.5 ? run + 1 : 1;
+    best = Math.max(best, run); prev = t;
+  }
+  return { cur, best, playedToday, total: days.length };
 }
 
 function showIntro(){
   window.scrollTo(0, 0);
-  const s = store(), d = G.date;
+  const s = store(), d = G.date, daily = G.mode === "daily";
   const weekday = new Intl.DateTimeFormat("he-IL", {weekday:"long"}).format(d);
+  const sk = streakInfo();
+  const modeTag = G.mode === "free" ? '<span class="tag">משחק חופשי</span>' : G.mode === "practice" ? '<span class="tag">תרגול</span>' : "";
+  const streakLine = daily && sk.cur > 0
+    ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף. שחק/י היום כדי לשמור על הרצף.</p>` : "";
+  const modeRule = daily
+    ? `<li><b>האתגר היומי:</b> כולם מקבלים היום את אותן שאלות, ורק הוא נכנס לטבלה</li>`
+    : `<li><b>${G.mode === "free" ? "משחק חופשי" : "תרגול"}:</b> שאלות אקראיות, בלי טבלה. אפשר לשחק כמה שרוצים</li>`;
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
     <div class="day">
       <span class="num">${d.getDate()}</span>
-      <div class="month">${MONTHS[d.getMonth()]} ${G.practice ? '<span class="tag">תרגול</span>' : ""}</div>
-      ${G.practice ? "" : `<div class="weekday">${weekday}</div>`}
+      <div class="month">${MONTHS[d.getMonth()]} ${modeTag}</div>
+      ${G.mode === "practice" ? "" : `<div class="weekday">${weekday}</div>`}
     </div>
+    ${streakLine}
     <p class="lead">מה קרה ב${esc(G.title)}, ובאיזו שנה?</p>
     <ul class="rules">
-      <li><b>${G.questions.length} שאלות:</b> אירועים, לידות ופטירות מהתאריך הזה</li>
-      <li><b>${TIME_LIMIT} שניות</b> לבחור אחת מארבע שנים</li>
+      ${modeRule}
+      <li><b>${G.questions.length} שאלות,</b> ${TIME_LIMIT} שניות לבחור אחת מארבע שנים</li>
       <li><b>${MAX_PTS} נקודות</b> לתשובה נכונה תוך ${GRACE} שניות, ופחות ככל שמתעכבים</li>
     </ul>
-    ${G.practice || !SCRIPT_URL ? "" : `<input class="name" id="nick" maxlength="20" placeholder="השם שלך בטבלה (לא חובה)" value="${esc(s.name || "")}">`}
-    <div class="actions"><button class="btn main" id="go">להתחיל</button></div>
-    <p class="small-note">אפשר לענות גם במקשים 1 עד 4</p>
+    <div class="actions"><button class="btn main" id="go">${daily ? "להתחיל את האתגר" : "להתחיל"}</button></div>
+    ${daily ? "" : '<div class="actions" style="margin-top:8px"><button class="btn" id="toDaily">חזרה לאתגר היומי</button></div>'}
   </div></div></div>`;
   $("#go").onclick = () => {
-    const n = $("#nick"); if (n){ const s2 = store(); s2.name = n.value.trim().slice(0,20); save(s2); }
     tearThen(showRound);
   };
+  if ($("#toDaily")) $("#toDaily").onclick = () => boot(new Date(), "daily");
 }
 
 function tearThen(fn){
@@ -403,34 +436,64 @@ function answer(year){
 
 function finish(){
   const a = G.answers;
-  const res = { date: G.dateStr, title: G.title, answers: a,
+  const res = { date: G.dateStr, title: G.title, mode: G.mode,
+    answers: a.map(x => ({ y: x.y, pick: x.pick, correct: x.correct, pts: x.pts, time: x.time, t: x.t, cat: x.cat, m: x.m })),
     total: a.reduce((s,x) => s + x.pts, 0), correct: a.filter(x => x.correct).length,
     avgTime: +(a.reduce((s,x) => s + x.time, 0) / a.length).toFixed(1), max: a.length * MAX_PTS };
-  res.game = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now());
-  if (!G.practice){
-    const st = store(); st.days = st.days || {};
-    const d = st.days[G.dateStr] || {games: 0, best: 0};
-    d.games++; d.best = Math.max(d.best, res.total); st.days[G.dateStr] = d; delete st.results; save(st);
-    res.myGames = d.games; res.myBest = d.best;
+  const st = store();
+  if (G.mode === "daily"){
+    st.daily = st.daily || {};
+    st.daily[G.dateStr] = res;
+    // שומרים רק 60 ימים אחרונים של תוצאות מלאות (מספיק לרצף), כדי לא לנפח את האחסון
+    const keys = Object.keys(st.daily).sort();
+    keys.slice(0, Math.max(0, keys.length - 400)).forEach(k => delete st.daily[k]);
+    keys.slice(0, Math.max(0, keys.length - 60)).forEach(k => { const r = st.daily[k]; if (r) st.daily[k] = { total: r.total, correct: r.correct }; });
+  } else if (G.mode === "free"){
+    st.free = st.free || {};
+    const f = st.free[G.dateStr] || { games: 0, best: 0 };
+    f.games++; f.best = Math.max(f.best, res.total);
+    st.free = { [G.dateStr]: f };              // רק היום הנוכחי
+    res.freeGames = f.games; res.freeBest = f.best;
   }
-  showSummary(res, G.practice, true);
+  delete st.days; delete st.results; delete st.sent;   // שאריות מגרסאות קודמות
+  save(st);
+  showSummary(res, G.mode, true);
 }
 
-function showSummary(res, practice, fresh=false){
+function shareText(res){
+  const url = location.origin + location.pathname;
+  const sk = streakInfo();
+  const head = res.mode === "daily" ? `באיזו שנה? האתגר של ${res.title}` : `באיזו שנה? ${res.title} (משחק חופשי)`;
+  const streak = res.mode === "daily" && sk.cur > 1 ? ` 🔥${sk.cur}` : "";
+  return `${head}\n${res.answers.map(a => a.correct ? "🟩" : "🟥").join("")}\n${res.total}/${res.max}${streak}\n\nכמה מהשנים של ${res.title} אתם יודעים?\n${url}`;
+}
+
+function showSummary(res, mode, fresh=false){
   window.scrollTo(0, 0);
   setScore(null);
-  const share = `באיזו שנה? ${res.title}\n${res.answers.map(a => a.correct ? "🟩" : "🟥").join("")}\n${res.total}/${res.max}`;
+  const daily = mode === "daily";
+  const sk = streakInfo();
+  const tag = mode === "free" ? '<span class="tag">משחק חופשי</span>' : mode === "practice" ? '<span class="tag">תרגול</span>' : "";
+  const streakBox = daily ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף${sk.best > sk.cur ? `. השיא שלך: ${sk.best}` : ""}</p>` : "";
+  const freeNote = mode === "free" && res.freeGames > 1 ? `<p class="small-note">משחק חופשי מספר ${res.freeGames} היום. השיא שלך במשחק חופשי היום: ${res.freeBest}.</p>` : "";
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
     <div class="result">
-      <div class="label">${esc(res.title)} ${practice ? '<span class="tag">תרגול</span>' : ""}</div>
+      <div class="label">${daily ? "האתגר היומי של " : ""}${esc(res.title)} ${tag}</div>
       <span class="big">${res.total}</span><span class="of">מתוך ${res.max}</span>
       <div class="squares" aria-hidden="true">${res.answers.map(a => `<span style="background:${a.correct ? "var(--ok)" : "var(--bad)"}"></span>`).join("")}</div>
       <div class="facts">
         <div><b>${res.correct}/${res.answers.length}</b>תשובות נכונות</div>
         <div><b>${res.avgTime}</b>שניות לתשובה בממוצע</div>
       </div>
+      ${streakBox}
     </div>
-    <div id="board">${!practice && SCRIPT_URL ? '<div class="block"><div class="loader">בודק איך הלך לשאר השחקנים</div></div>' : ""}</div>
+    <div class="actions">
+      <button class="btn main" id="share">שיתוף התוצאה</button>
+      <button class="btn" id="again">${daily ? "משחק חופשי" : "עוד משחק"}</button>
+      ${daily ? "" : '<button class="btn" id="toDaily">לאתגר היומי</button>'}
+    </div>
+    ${freeNote}
+    <div id="board">${daily && SCRIPT_URL ? '<div class="block"><div class="loader">בודק איך הלך לשאר השחקנים</div></div>' : ""}</div>
     <div class="block">
       <details class="rounds"><summary>השאלות והתשובות</summary>
       ${res.answers.map(a => `<div class="rrow">
@@ -441,36 +504,49 @@ function showSummary(res, practice, fresh=false){
       </div>`).join("")}
       </details>
     </div>
-    <div class="actions">
-      <button class="btn main" id="again">${practice ? "חזרה למשחק של היום" : "משחק נוסף"}</button>
-      <button class="btn" id="share">העתקת התוצאה</button>
-      <button class="btn" id="practice">תרגול בתאריך אקראי</button>
-    </div>
-    ${!practice && res.myGames > 1 ? `<p class="small-note">זה המשחק ה-${res.myGames} שלך היום. השיא שלך היום: ${res.myBest}.</p>` : ""}
+    <div class="actions"><button class="btn" id="practice">תרגול בתאריך אקראי</button></div>
+    ${daily ? '<p class="small-note">אתגר חדש מחכה מחר.</p>' : ""}
   </div></div></div>`;
-  $("#share").onclick = () => navigator.clipboard.writeText(share).then(() => toast("התוצאה הועתקה"), () => prompt("העתיקו:", share));
-  $("#practice").onclick = () => { const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.random() * 365)); boot(d, true); };
-  $("#again").onclick = () => boot(new Date());
-  if (!practice && SCRIPT_URL) loadBoard(res);
+  $("#share").onclick = async () => {
+    const text = shareText(res);
+    if (navigator.share && matchMedia("(pointer:coarse)").matches){
+      try { await navigator.share({ text }); return; } catch(e){ if (e.name === "AbortError") return; }
+    }
+    if (!navigator.clipboard) return prompt("העתיקו:", text);
+    navigator.clipboard.writeText(text).then(() => toast("התוצאה הועתקה, אפשר להדביק"), () => prompt("העתיקו:", text));
+  };
+  $("#again").onclick = () => boot(new Date(), mode === "practice" ? "practice_again" : "free");
+  if ($("#toDaily")) $("#toDaily").onclick = () => boot(new Date(), "daily");
+  $("#practice").onclick = () => boot(randomDate(), "practice");
+  if (daily && SCRIPT_URL) loadBoard(res, fresh);
 }
 
+function randomDate(){ const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.random() * 365)); return d; }
+
 /* ======================= השוואה לשחקנים (Apps Script) ======================= */
-async function loadBoard(res){
+async function loadBoard(res, fresh){
   const box = $("#board");
   const st = store();
+  const needPost = fresh || !(st.sent2 || {})[res.date];
   // בעומס השרת עונה "busy" - מנסים שוב עם המתנה הולכת וגדלה (ופיזור אקראי, שלא כולם ינסו יחד)
   for (let attempt = 0; attempt < 6; attempt++){
     try {
-      const body = { date: res.date, game: res.game, player: playerId(), name: st.name || "", score: res.total, correct: res.correct, avgTime: res.avgTime };
-      const r = await fetch(SCRIPT_URL, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) });
+      let r;
+      if (needPost){
+        const body = { date: res.date, player: playerId(), score: res.total, correct: res.correct, avgTime: res.avgTime };
+        r = await fetch(SCRIPT_URL, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) });
+      } else {
+        r = await fetch(`${SCRIPT_URL}?date=${res.date}&score=${res.total}&player=${encodeURIComponent(playerId())}`);
+      }
       const stats = await r.json();
       if (stats.ok){
+        if (needPost){ const s2 = store(); s2.sent2 = { [res.date]: true }; save(s2); }
         box.innerHTML = boardHtml(stats, res);
         return;
       }
       if (!stats.retry) throw new Error(stats.error || "תשובה לא תקינה מהשרת");
     } catch(e){
-      if (attempt === 5){ box.innerHTML = `<div class="block small-note">ההשוואה לשאר המשחקים לא נטענה כרגע, אז המשחק הזה לא נספר בטבלה.</div>`; return; }
+      if (attempt === 5){ box.innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שמורה במכשיר הזה ותישלח בכניסה הבאה.</div>`; return; }
     }
     const wait = Math.min(15000, 800 * 2 ** attempt) * (0.5 + Math.random());
     if (attempt === 1) box.innerHTML = '<div class="block"><div class="loader">יש הרבה שחקנים כרגע, עוד רגע</div></div>';
@@ -480,28 +556,28 @@ async function loadBoard(res){
 
 function boardHtml(s, res){
   const n = s.count;
-  const versus = n <= 1 ? `<p class="versus">זה המשחק הראשון היום. המשחקים הבאים יושוו אליו.</p>`
-    : `<div class="versus"><b>${s.percentile}%</b><span>מהמשחקים היום קיבלו ציון נמוך משלך</span></div>`;
+  const versus = n <= 1 ? `<p class="versus">שיחקת ראשון/ה היום. מי שישחקו אחריך יושוו אלייך.</p>`
+    : `<div class="versus"><b>${s.percentile}%</b><span>מהשחקנים היום קיבלו ציון נמוך משלך</span></div>`;
   const maxH = Math.max(...s.hist, 1);
   const myBucket = Math.min(s.hist.length - 1, Math.floor(res.total / s.bucketSize));
   return `<div class="block">
-    <h2>מול שאר המשחקים היום</h2>
+    <h2>מול שאר השחקנים היום</h2>
     ${versus}
     <div class="facts">
-      <div><b>${s.rank ?? "–"}</b>המקום של המשחק</div>
-      <div><b>${fmtNum(n)}</b>משחקים היום</div>
+      <div><b>${s.rank ?? "–"}</b>המקום שלך</div>
+      <div><b>${fmtNum(n)}</b>שיחקו היום</div>
       <div><b>${fmtNum(s.average)}</b>ציון ממוצע</div>
     </div>
     <div class="hist">${s.hist.map((v,k) => `<div class="${k === myBucket ? "me" : ""}" style="height:${(v/maxH*100).toFixed(0)}%">${v ? `<em>${v}</em>` : ""}</div>`).join("")}</div>
     <div class="hist-x"><span>0</span><span>${s.bucketSize * s.hist.length / 2}</span><span>${s.bucketSize * s.hist.length}</span></div>
-    <div class="hist-cap">כמה משחקים קיבלו כל ציון. העמודה הכחולה היא של המשחק שלך.</div>
+    <div class="hist-cap">כמה שחקנים קיבלו כל ציון. העמודה הכחולה היא שלך.</div>
+    <p class="small-note">ההשוואה אנונימית: לא נשמרים שמות או פרטים אישיים, רק הציון.</p>
   </div>
-  ${s.top && s.top.length ? `<div class="block"><h2>הכי גבוהים היום</h2>
-    <ol class="leaders">${s.top.map(t => `<li class="${t.me ? "me" : ""}"><span class="who">${esc(t.name || "ללא שם")}${t.me ? " (את/ה)" : ""}</span><span class="pts">${t.score}</span></li>`).join("")}</ol></div>` : ""}`;
+`;
 }
 
 /* ======================= טעינה מקומית (לבדיקה לפני העלאה) ======================= */
-function showLoadError(err, date, practice){
+function showLoadError(err, date, mode){
   window.scrollTo(0, 0);
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body" style="text-align:center">
     <p><b>הנתונים של היום לא נטענו</b><br><span class="small-note">${esc(err.message)}</span></p>
@@ -515,7 +591,7 @@ function showLoadError(err, date, practice){
       if (j.days) Object.assign(LOCAL_DAYS, j.days);
       else { const k = f.name.match(/(\d{2}-\d{2})/); if (k) LOCAL_DAYS[k[1]] = j; }
     }
-    boot(date, practice);
+    boot(date, mode);
   };
 }
 
