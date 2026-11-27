@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>באיזו שנה? · היום בהיסטוריה</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700;900&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --paper:#f7f3ea; --card:#fffdf8; --ink:#2b2620; --muted:#7a6f61; --line:#e4dccd;
+  --accent:#9c3d1f; --accent-soft:#f3e3d9; --gold:#b8860b;
+  --ok:#3f8f4f; --ok-soft:#e3f2e6; --bad:#c44536; --bad-soft:#f8e1de;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:Assistant,"Segoe UI",Arial,sans-serif;
+  background-image:radial-gradient(circle at 20% 0%,#fffaf0 0,transparent 60%);min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:20px 16px 60px}
+header{text-align:center;margin-bottom:14px}
+h1{font-family:"Frank Ruhl Libre",serif;font-weight:900;font-size:2.4rem;margin:0}
+.date{font-family:"Frank Ruhl Libre",serif;color:var(--accent);font-size:1.25rem;margin-top:2px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;box-shadow:0 2px 10px rgba(60,40,10,.06)}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin:4px 0 10px;font-size:.95rem;color:var(--muted)}
+.dots{display:flex;gap:5px}
+.dot{width:11px;height:11px;border-radius:50%;background:var(--line)}
+.dot.cur{outline:2px solid var(--accent);outline-offset:2px}
+.timer{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.timer i{display:block;height:100%;width:100%;background:var(--accent);transform-origin:right;border-radius:99px}
+.timer-row{display:flex;justify-content:space-between;font-size:.85rem;color:var(--muted);margin-bottom:4px}
+.chip{display:inline-block;padding:3px 12px;border-radius:999px;font-weight:700;font-size:.85rem;margin-bottom:12px}
+.chip.events{background:#e6eef7;color:#2c5282}
+.chip.births{background:#e5f3e7;color:#2f6b3a}
+.chip.deaths{background:#efe7f3;color:#6b3a7a}
+.clue{font-family:"Frank Ruhl Libre",serif;font-size:1.4rem;line-height:1.5;font-weight:500;min-height:4.5em}
+.mask{display:inline-block;background:var(--line);border-radius:4px;padding:0 6px;color:var(--muted);font-size:.8em}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.opt{font-family:"Frank Ruhl Libre",serif;font-size:1.7rem;font-weight:700;padding:14px 8px;border-radius:12px;
+  border:2px solid var(--line);background:#fff;color:var(--ink);cursor:pointer;transition:.12s;position:relative}
+.opt:hover:not(:disabled){border-color:var(--accent);transform:translateY(-1px)}
+.opt:disabled{cursor:default}
+.opt .k{position:absolute;top:6px;right:10px;font-family:Assistant,sans-serif;font-size:.7rem;color:var(--muted);font-weight:600}
+.opt.right{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+.opt.dim{opacity:.45}
+.feedback{text-align:center;font-weight:800;font-size:1.2rem;margin-top:14px;min-height:1.6em}
+.btn{font-family:inherit;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:10px;
+  padding:9px 16px;font-size:1rem;font-weight:600;cursor:pointer;transition:.15s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent);padding:13px 28px;font-size:1.15rem}
+.btn.primary:hover{background:#7f3118;color:#fff}
+.actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:18px}
+.center{text-align:center}
+.muted{color:var(--muted)}
+.rules{list-style:none;padding:0;margin:16px 0;line-height:1.9}
+.rules li::before{content:"◆";color:var(--accent);margin-left:8px;font-size:.7em}
+.name{font-family:inherit;font-size:1rem;padding:9px 12px;border:1px solid var(--line);border-radius:10px;width:220px;text-align:center}
+h2{font-family:"Frank Ruhl Libre",serif;text-align:center;margin:0 0 4px;font-size:1.7rem}
+.total{text-align:center;font-size:3rem;font-weight:900;font-family:"Frank Ruhl Libre",serif;color:var(--accent);line-height:1.1}
+.kpis{display:flex;justify-content:space-around;text-align:center;margin:12px 0 4px;color:var(--muted);font-size:.85rem}
+.kpis b{display:block;font-size:1.4rem;color:var(--ink)}
+.section{margin-top:22px;padding-top:16px;border-top:1px solid var(--line)}
+.section h3{margin:0 0 10px;font-size:1.1rem}
+.big{font-size:1.25rem;text-align:center;margin:6px 0 12px}
+.big b{color:var(--accent);font-size:1.6rem}
+.hist{display:flex;align-items:flex-end;gap:4px;height:120px;direction:ltr;margin-top:8px}
+.hist div{flex:1;background:#e7dccb;border-radius:4px 4px 0 0;position:relative;min-height:2px}
+.hist div.me{background:var(--accent)}
+.hist div span{position:absolute;top:-18px;left:0;right:0;text-align:center;font-size:.7rem;color:var(--muted)}
+.hist-x{display:flex;justify-content:space-between;direction:ltr;font-size:.7rem;color:var(--muted);margin-top:4px}
+.top{width:100%;border-collapse:collapse;font-size:.95rem}
+.top td{padding:6px 4px;border-bottom:1px solid var(--line)}
+.top tr.me td{background:var(--accent-soft);font-weight:700}
+.top td.n{color:var(--muted);width:2em}
+.top td.s{text-align:left;font-weight:700;direction:ltr}
+.rows .row{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:.95rem}
+.rows .row:last-child{border:none}
+.rows .mark{flex:none;width:22px;text-align:center;font-weight:800}
+.rows .txt{flex:1}
+.rows .txt a{color:var(--accent);font-size:.85rem}
+.rows .yr{font-weight:700;white-space:nowrap;text-align:left}
+.rows .yr small{display:block;font-weight:400;color:var(--muted)}
+.loader{padding:30px;text-align:center;color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:22px;text-align:center;margin-top:14px}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;
+  border-radius:10px;opacity:0;transition:.3s;pointer-events:none}
+.toast.on{opacity:1}
+.tag{background:var(--accent-soft);color:var(--accent);border-radius:8px;padding:2px 10px;font-size:.85rem;font-weight:700}
+footer{text-align:center;color:var(--muted);font-size:.8rem;margin-top:26px}
+footer a{color:var(--muted)}
+@keyframes pop{0%{transform:scale(.9);opacity:0}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .25s ease-out}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>באיזו שנה?</h1>
+    <div class="date" id="dateTitle">&nbsp;</div>
+  </header>
+  <main id="app"><div class="loader">טוען…</div></main>
+  <footer>הנתונים מתוך ויקיפדיה העברית, בכפוף לרישיון <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.he" target="_blank">CC BY-SA 4.0</a></footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ======================= הגדרות ======================= */
+const DATA_BASE  = "data/";   // תיקיית קובצי MM-DD.json (יחסית לקובץ, מתאים ל-GitHub Pages)
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyZ7MyhgwQV22otC-uq8AEpt_pkB0HI5YvSyUC9trfslaqs45bB7w34804AjkLqlwKWZg/exec";        // כתובת ה-Web App של Apps Script (טבלת השחקנים). ריק = בלי השוואה
+const ROUNDS = 10;
+const TIME_LIMIT = 10;        // שניות לסבב
+const MAX_PTS = 10, MIN_PTS = 5;      // תשובה נכונה: 10 נק' עד GRACE שניות, יורד עד 5 בשנייה האחרונה
+const GRACE = 3;                      // שניות "חינם" לקריאת השאלה
+const REVEAL_MS = 1700;       // זמן הצגת התשובה הנכונה לפני הסבב הבא
+const MIX = ["events","births","deaths","events","births","deaths","events","births","deaths","events"];
+const STORE_KEY = "yearGame_v2";
+const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
+const CAT_LABEL = {events:"אירוע", births:"נולד/ה", deaths:"נפטר/ה"};
+
+/* ======================= עזר ======================= */
+const $ = s => document.querySelector(s);
+const app = $("#app");
+const pad = n => String(n).padStart(2, "0");
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtNum = n => n.toLocaleString("he-IL");
+const fmtYear = y => y < 0 ? `${-y} לפנה"ס` : String(y);
+function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),1800); }
+function store(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {} }catch(e){ return {} } }
+function save(s){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)) }catch(e){} }
+function playerId(){
+  const s = store();
+  if (!s.player){ s.player = (crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now()); save(s); }
+  return s.player;
+}
+function rng(seedStr){   // אקראיות עם זרע - כולם מקבלים אותו משחק באותו יום
+  let h = 1779033703 ^ seedStr.length;
+  for (let i=0;i<seedStr.length;i++){ h = Math.imul(h ^ seedStr.charCodeAt(i), 3432918353); h = h<<13 | h>>>19; }
+  return () => { h = Math.imul(h ^ h>>>16, 2246822507); h = Math.imul(h ^ h>>>13, 3266489909); return ((h ^= h>>>16)>>>0)/4294967296; };
+}
+function shuffle(a, rand){ for (let i=a.length-1;i>0;i--){ const j=Math.floor(rand()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function maskText(t){   // מסתיר שנים אחרות שמסגירות את התשובה
+  t = t.replace(/\s*\([^)]*\b\d{3,4}\b[^)]*\)/g, "");
+  return esc(t).replace(/(^|[^\d,.])(1\d{3}|20\d{2})(?![\d,])/g, '$1<span class="mask">????</span>');
+}
+const wikiLink = m => m ? `https://he.wikipedia.org/wiki/${encodeURIComponent(m.replace(/ /g,"_"))}` : null;
+const todayStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+
+/* ======================= נתונים ======================= */
+let LOCAL_DAYS = null;
+function normalizeDay(day){
+  const o = {title: day.title};
+  for (const c of ["events","births","deaths"]){
+    o[c] = (day[c]||[]).filter(it => !it.year_in_text).map(it => it.t !== undefined ? it :
+      {y: it.year, t: it.text, m: it.main, b: it.birth_year, d: it.death_year});
+  }
+  return o;
+}
+async function loadDay(key){
+  if (LOCAL_DAYS){ if (!LOCAL_DAYS[key]) throw new Error("היום הזה לא נמצא בקובץ שנטען"); return normalizeDay(LOCAL_DAYS[key]); }
+  const r = await fetch(DATA_BASE + key + ".json", {cache:"no-cache"});
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return normalizeDay(await r.json());
+}
+
+// בניית 10 שאלות: פריט + 4 שנים (התשובה ו-3 מסיחים מתוך שנים אחרות של אותו היום, קרובות יחסית)
+function buildQuestions(day, seed){
+  const rand = rng(seed);
+  const ok = it => it.t.length >= 12 && it.t.length <= 190;
+  const allYears = [...new Set(["events","births","deaths"].flatMap(c => day[c].map(it => it.y)))];
+  const used = new Set(), qs = [];
+  const mix = [...shuffle([...MIX], rand), ...shuffle([...MIX], rand)];   // עתודה למקרה של דילוגים
+  for (const cat of mix){
+    let pool = day[cat].filter(it => ok(it) && !used.has(it.y));
+    if (!pool.length) pool = ["events","births","deaths"].flatMap(c => day[c].filter(it => ok(it) && !used.has(it.y)).map(it => ({...it, _c:c})));
+    if (!pool.length) continue;
+    const linked = pool.filter(it => it.m);
+    if (linked.length >= 5) pool = linked;
+    // מסיחים: עד 12 השנים הקרובות ביותר לתשובה (בטווח של עד 120 שנה), מתוכן 3 אקראיות.
+    // פריט שאין לו 3 שנים קרובות באותו יום (שנה חריגה, כמו ימי קדם) - מדלגים עליו, אחרת התשובה בולטת.
+    let it = null, distract = [];
+    for (let tries = 0; tries < 30 && pool.length; tries++){
+      const cand = pool[Math.floor(rand() * pool.length)];
+      const near = allYears.filter(y => y !== cand.y && Math.abs(y - cand.y) <= 120)
+                           .sort((a,b) => Math.abs(a-cand.y) - Math.abs(b-cand.y)).slice(0, 12);
+      if (near.length >= 3){ it = cand; distract = shuffle(near, rand).slice(0, 3); break; }
+      pool = pool.filter(x => x !== cand);
+    }
+    if (!it) continue;
+    used.add(it.y);
+    qs.push({ cat: it._c || cat, y: it.y, t: it.t, m: it.m, options: shuffle([it.y, ...distract], rand) });
+    if (qs.length === ROUNDS) break;
+  }
+  return qs;
+}
+
+/* ======================= מסכים ======================= */
+let G = null;
+
+async function boot(date, practice=false){
+  const key = `${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
+  const dateStr = practice ? "practice" : todayStr(date);
+  $("#dateTitle").innerHTML = `${date.getDate()} ב${MONTHS[date.getMonth()]}` + (practice ? ' <span class="tag">תרגול</span>' : "");
+  app.innerHTML = '<div class="loader">טוען את אירועי היום…</div>';
+  let day;
+  try { day = await loadDay(key); } catch(e){ return showLoadError(e, date, practice); }
+  const st = store();
+  if (!practice && st.results && st.results[dateStr]) return showSummary(st.results[dateStr], false);
+  const questions = buildQuestions(day, practice ? String(Math.random()) : dateStr);
+  G = { dateStr, title: day.title, practice, questions, i: 0, answers: [] };
+  showIntro();
+}
+
+function showIntro(){
+  const s = store();
+  app.innerHTML = `<div class="card center pop">
+    <h2>${G.practice ? "תרגול ביום אקראי" : "המשחק היומי"}</h2>
+    <ul class="rules" style="text-align:right;display:inline-block">
+      <li>${G.questions.length} סבבים מתוך מה שקרה ב${esc(G.title)}</li>
+      <li>בכל סבב: אירוע, לידה או פטירה, וארבע שנים לבחירה</li>
+      <li>${TIME_LIMIT} שניות לכל תשובה</li>
+      <li>תשובה נכונה תוך ${GRACE} שניות: ${MAX_PTS} נקודות. אחר כך הניקוד יורד בהדרגה עד ${MIN_PTS}</li>
+      <li>המקסימום: ${G.questions.length * MAX_PTS} נקודות</li>
+    </ul>
+    ${G.practice || !SCRIPT_URL ? "" : `<div style="margin:6px 0 4px"><input class="name" id="nick" maxlength="20" placeholder="שם לטבלת השחקנים (לא חובה)" value="${esc(s.name || "")}"></div>`}
+    <div class="actions"><button class="btn primary" id="go">מתחילים!</button></div>
+    <p class="muted" style="font-size:.85rem;margin-top:12px">אפשר לענות גם במקשים 1–4</p>
+  </div>`;
+  $("#go").onclick = () => {
+    const n = $("#nick"); if (n){ const s2 = store(); s2.name = n.value.trim().slice(0,20); save(s2); }
+    countdown(3);
+  };
+}
+
+function countdown(n){
+  if (n === 0) return showRound();
+  app.innerHTML = `<div class="card center"><div class="total pop" style="font-size:5rem">${n}</div><p class="muted">מתכוננים…</p></div>`;
+  setTimeout(() => countdown(n-1), 700);
+}
+
+function dotsHtml(){
+  return G.questions.map((_,k) => {
+    const a = G.answers[k];
+    const bg = a ? (a.correct ? "var(--ok)" : "var(--bad)") : "";
+    return `<span class="dot ${k===G.i && !a ? "cur" : ""}" style="${bg ? "background:"+bg : ""}"></span>`;
+  }).join("");
+}
+
+let timerRAF = null, roundStart = 0, locked = false;
+function showRound(){
+  const q = G.questions[G.i];
+  const total = G.answers.reduce((s,a) => s + a.pts, 0);
+  locked = false;
+  app.innerHTML = `
+    <div class="topbar"><div class="dots">${dotsHtml()}</div><div>סבב ${G.i+1}/${G.questions.length} · ${fmtNum(total)} נק'</div></div>
+    <div class="card pop">
+      <div class="timer-row"><span class="chip ${q.cat}" style="margin:0">${CAT_LABEL[q.cat]}</span><span id="secs">${TIME_LIMIT}</span></div>
+      <div class="timer"><i id="bar"></i></div>
+      <div class="clue">${maskText(q.t)}</div>
+      <div class="opts">${q.options.map((y,k) => `<button class="opt" data-y="${y}"><span class="k">${k+1}</span>${fmtYear(y)}</button>`).join("")}</div>
+      <div class="feedback" id="fb"></div>
+    </div>`;
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.y));
+  document.onkeydown = e => { const k = +e.key; if (k >= 1 && k <= 4) answer(q.options[k-1]); };
+  roundStart = performance.now();
+  const bar = $("#bar"), secs = $("#secs");
+  const tick = () => {
+    const el = (performance.now() - roundStart) / 1000;
+    const left = Math.max(0, TIME_LIMIT - el);
+    bar.style.transform = `scaleX(${left / TIME_LIMIT})`;
+    bar.style.background = left < 3 ? "var(--bad)" : "var(--accent)";
+    secs.textContent = Math.ceil(left);
+    if (left <= 0) return answer(null);
+    timerRAF = requestAnimationFrame(tick);
+  };
+  timerRAF = requestAnimationFrame(tick);
+}
+
+function answer(year){
+  if (locked) return;
+  locked = true;
+  cancelAnimationFrame(timerRAF);
+  document.onkeydown = null;
+  const q = G.questions[G.i];
+  const elapsed = Math.min(TIME_LIMIT, (performance.now() - roundStart) / 1000);
+  const correct = year === q.y;
+  const pts = !correct ? 0 : elapsed <= GRACE ? MAX_PTS
+    : Math.round(MAX_PTS - (MAX_PTS - MIN_PTS) * (elapsed - GRACE) / (TIME_LIMIT - GRACE));
+  G.answers.push({ y: q.y, pick: year, correct, pts, time: +elapsed.toFixed(2), t: q.t, cat: q.cat, m: q.m });
+  document.querySelectorAll(".opt").forEach(b => {
+    const y = +b.dataset.y; b.disabled = true;
+    if (y === q.y) b.classList.add("right");
+    else if (y === year) b.classList.add("wrong");
+    else b.classList.add("dim");
+  });
+  const fb = $("#fb");
+  fb.style.color = correct ? "var(--ok)" : "var(--bad)";
+  fb.textContent = year === null ? "נגמר הזמן ⏱" : correct ? `נכון! +${pts}` : `לא נכון. התשובה: ${fmtYear(q.y)}`;
+  setTimeout(() => { G.i++; G.i < G.questions.length ? showRound() : finish(); }, REVEAL_MS);
+}
+
+function finish(){
+  const a = G.answers;
+  const res = { date: G.dateStr, title: G.title, answers: a,
+    total: a.reduce((s,x) => s + x.pts, 0), correct: a.filter(x => x.correct).length,
+    avgTime: +(a.reduce((s,x) => s + x.time, 0) / a.length).toFixed(2), max: a.length * MAX_PTS };
+  if (!G.practice){ const st = store(); st.results = st.results || {}; st.results[G.dateStr] = res; save(st); }
+  showSummary(res, G.practice, true);
+}
+
+function showSummary(res, practice, fresh=false){
+  $("#dateTitle").innerHTML = esc(res.title) + (practice ? ' <span class="tag">תרגול</span>' : "");
+  const share = `באיזו שנה? · ${res.title}\n${res.answers.map(a => a.correct ? "🟩" : "🟥").join("")}\n${res.correct}/${res.answers.length} · ${fmtNum(res.total)} נק'`;
+  app.innerHTML = `<div class="card pop">
+    <h2>${practice ? "סיום התרגול" : "סיום המשחק היומי"}</h2>
+    <div class="total">${fmtNum(res.total)}<span style="font-size:1.2rem;color:var(--muted)"> / ${res.max}</span></div>
+    <div class="kpis">
+      <div><b>${res.correct}/${res.answers.length}</b>תשובות נכונות</div>
+      <div><b>${res.avgTime}</b>שניות בממוצע</div>
+    </div>
+    <div id="board">${!practice && SCRIPT_URL ? '<div class="section"><div class="loader">משווה לשאר השחקנים…</div></div>' : ""}</div>
+    <div class="section"><h3>הסבבים</h3><div class="rows">${res.answers.map(a => `
+      <div class="row"><span class="mark" style="color:${a.correct ? "var(--ok)" : "var(--bad)"}">${a.correct ? "✓" : "✗"}</span>
+        <div class="txt"><span class="chip ${a.cat}" style="margin:0 0 3px;font-size:.72rem;padding:1px 8px">${CAT_LABEL[a.cat]}</span><br>${esc(a.t)}
+          ${a.m ? `<br><a href="${wikiLink(a.m)}" target="_blank">${esc(a.m)} בוויקיפדיה</a>` : ""}</div>
+        <div class="yr">${fmtYear(a.y)}<small>${a.pick === null ? "לא נענה" : a.correct ? `${a.time} שנ'` : "בחרת " + fmtYear(a.pick)}</small></div></div>`).join("")}
+    </div></div>
+    <div class="actions">
+      <button class="btn primary" id="share">📋 העתקת התוצאה</button>
+      <button class="btn" id="practice">🎲 תרגול ביום אקראי</button>
+      ${practice ? '<button class="btn" id="home">חזרה למשחק היומי</button>' : ""}
+    </div>
+    ${practice ? "" : '<p class="center muted" style="font-size:.9rem;margin-top:12px">משחק חדש מחכה לכם מחר.</p>'}
+  </div>`;
+  $("#share").onclick = () => navigator.clipboard.writeText(share).then(() => toast("התוצאה הועתקה"), () => prompt("העתיקו:", share));
+  $("#practice").onclick = () => { const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.random() * 365)); boot(d, true); };
+  if (practice) $("#home").onclick = () => boot(new Date());
+  if (!practice && SCRIPT_URL) loadBoard(res, fresh);
+}
+
+/* ======================= השוואה לשחקנים (Apps Script) ======================= */
+async function loadBoard(res, fresh){
+  const box = $("#board");
+  try {
+    let stats;
+    const st = store();
+    if (fresh || !st.sent || !st.sent[res.date]){
+      const body = { date: res.date, player: playerId(), name: st.name || "", score: res.total,
+                     correct: res.correct, avgTime: res.avgTime };
+      // text/plain = בקשה "פשוטה", בלי preflight - עובד מול Apps Script
+      const r = await fetch(SCRIPT_URL, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) });
+      stats = await r.json();
+      if (stats.ok){ const s2 = store(); s2.sent = s2.sent || {}; s2.sent[res.date] = true; save(s2); }
+    } else {
+      const r = await fetch(`${SCRIPT_URL}?date=${res.date}&player=${encodeURIComponent(playerId())}`);
+      stats = await r.json();
+    }
+    if (!stats.ok) throw new Error(stats.error || "שגיאה");
+    box.innerHTML = boardHtml(stats, res);
+  } catch(e){
+    box.innerHTML = `<div class="section center muted">לא הצלחתי לטעון את טבלת השחקנים (${esc(e.message)})</div>`;
+  }
+}
+
+function boardHtml(s, res){
+  const n = s.count;
+  const headline = n <= 1 ? "את/ה השחקן/ית הראשון/ה היום! 🥇"
+    : `עקפת <b>${s.percentile}%</b> מהשחקנים היום`;
+  const maxH = Math.max(...s.hist, 1);
+  const myBucket = Math.min(s.hist.length - 1, Math.floor(res.total / (s.bucketSize)));
+  return `<div class="section">
+    <h3>ביחס לשחקנים היום</h3>
+    <div class="big">${headline}</div>
+    <div class="kpis">
+      <div><b>${s.rank ?? "–"}</b>המקום שלך</div>
+      <div><b>${fmtNum(n)}</b>שחקנים היום</div>
+      <div><b>${fmtNum(s.average)}</b>ניקוד ממוצע</div>
+    </div>
+    <div style="margin-top:22px" class="muted">התפלגות הניקוד היום</div>
+    <div class="hist">${s.hist.map((v,k) => `<div class="${k === myBucket ? "me" : ""}" style="height:${(v/maxH*100).toFixed(0)}%">${v ? `<span>${v}</span>` : ""}</div>`).join("")}</div>
+    <div class="hist-x"><span>0</span><span>${fmtNum(s.bucketSize * s.hist.length / 2)}</span><span>${fmtNum(s.bucketSize * s.hist.length)}</span></div>
+    ${s.top && s.top.length ? `<div style="margin-top:18px" class="muted">העשירייה הפותחת</div>
+    <table class="top">${s.top.map((t,k) => `<tr class="${t.me ? "me" : ""}"><td class="n">${k+1}</td><td>${esc(t.name || "שחקן/ית אנונימי/ת")}${t.me ? " (את/ה)" : ""}</td><td class="s">${fmtNum(t.score)}</td></tr>`).join("")}</table>` : ""}
+  </div>`;
+}
+
+/* ======================= טעינה מקומית (לבדיקה לפני העלאה) ======================= */
+function showLoadError(err, date, practice){
+  app.innerHTML = `<div class="card center">
+    <p><b>לא הצלחתי לטעון את הנתונים</b><br><small class="muted">${esc(err.message)}</small></p>
+    <p class="muted">אם הקובץ נפתח ישירות מהמחשב, אפשר לטעון את קובץ הנתונים ידנית:</p>
+    <div class="drop"><input type="file" id="file" accept=".json" multiple><br><small class="muted">on_this_day.json המלא, או קובצי MM-DD.json</small></div>
+  </div>`;
+  $("#file").onchange = async e => {
+    LOCAL_DAYS = {};
+    for (const f of e.target.files){
+      const j = JSON.parse(await f.text());
+      if (j.days) Object.assign(LOCAL_DAYS, j.days);
+      else { const k = f.name.match(/(\d{2}-\d{2})/); if (k) LOCAL_DAYS[k[1]] = j; }
+    }
+    boot(date, practice);
+  };
+}
+
+boot(new Date());
+</script>
+</body>
+</html>
