@@ -980,7 +980,9 @@ function randomDate(){ const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.r
 // התוצאה נשלחת ברקע (startBoard) כבר בתשובה האחרונה. מסך הסיכום רק מציג את מה שחזר.
 let boardJob = null;                 // { date, promise } - בקשה שכבר יצאה
 let boardBusyNote = null;            // מה להציג אם השרת עמוס
-const cachedBoard = res => { const b = store().board; return b && b.date === res.date ? b.stats : null; };
+const cachedBoard = res => { const b = store().board; return b && b.date === res.date && !wasReset(b.stats, res) ? b.stats : null; };
+// האתגר אופס בשרת אחרי שהשחקן שיחק (resetToday ב-Apps Script): ה-round שחזר גבוה מזה שנשמר עם התוצאה
+const wasReset = (stats, res) => res.mode === "daily" && (stats.round || 0) > (res.round || 0);
 
 function startBoard(res, fresh){
   const needPost = fresh || !(store().sent2 || {})[res.date];
@@ -1008,7 +1010,11 @@ async function fetchStats(res, needPost){
       const stats = await r.json();
       if (stats.ok){
         const s2 = store();
-        if (needPost) s2.sent2 = { [res.date]: true };
+        if (needPost){
+          s2.sent2 = { [res.date]: true };
+          res.round = stats.round || 0;               // לאיזה סבב של היום התוצאה נספרה
+          if (s2.daily && s2.daily[res.date]) s2.daily[res.date].round = res.round;
+        }
         s2.board = { date: res.date, stats };        // להצגה מיידית בכניסה הבאה היום
         if (stats.percentile !== null && stats.percentile !== undefined){
           res.pct = stats.percentile;
@@ -1034,9 +1040,28 @@ function loadBoard(res, fresh){
   boardJob = null;
   job.then(stats => {
     if (!box()) return;                              // השחקן כבר עבר למסך אחר
-    if (stats) box().innerHTML = boardHtml(stats, res);
+    if (stats && wasReset(stats, res)) showReplay(box(), res);
+    else if (stats) box().innerHTML = boardHtml(stats, res);
     else if (!shown()) box().innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שמורה במכשיר הזה ותישלח בכניסה הבאה.</div>`;
   });
+}
+
+function showReplay(box, res){
+  if (res.date !== todayStr(new Date())) return;       // רק לאתגר של היום
+  box.innerHTML = `<div class="block" style="text-align:center">
+    <h2>האתגר של היום נפתח מחדש</h2>
+    <p class="small-note" style="margin-top:0">אפשר לשחק בו שוב, והתוצאה החדשה תיכנס לטבלה.</p>
+    <div class="actions" style="margin-top:12px"><button class="btn main" id="replay">לשחק שוב באתגר</button></div>
+  </div>`;
+  $("#replay").onclick = () => {
+    const s = store();
+    if (s.daily) delete s.daily[res.date];
+    if (s.sent2) delete s.sent2[res.date];
+    delete s.progress; delete s.board;
+    save(s);
+    audioInit();
+    boot(new Date(), "daily");
+  };
 }
 
 function boardHtml(s, res){
