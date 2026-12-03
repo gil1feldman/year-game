@@ -19,6 +19,8 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E6EBF2'/%3E%3Crect x='10' y='10' width='44' height='46' rx='7' fill='%23fff'/%3E%3Cpath d='M10 17a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v7H10z' fill='%232A3BD4'/%3E%3Crect x='19' y='14' width='9' height='4' rx='2' fill='%23E6EBF2'/%3E%3Crect x='36' y='14' width='9' height='4' rx='2' fill='%23E6EBF2'/%3E%3Ccircle cx='21' cy='41' r='4' fill='%232A3BD4'/%3E%3Ccircle cx='32' cy='41' r='4' fill='%232A3BD4'/%3E%3Ccircle cx='43' cy='41' r='4' fill='%23FFC53D'/%3E%3C/svg%3E">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://script.google.com">
 <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Oswald:wght@500;600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{
@@ -62,7 +64,7 @@ button{font-family:inherit}
 .pad::before,.pad::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:20px;background:var(--pad1);border-radius:0 0 14px 14px;box-shadow:0 1px 0 var(--edge);z-index:0}
 .pad::after{left:20px;right:20px;bottom:-12px;background:var(--pad2)}
 .page{position:relative;z-index:1;background:var(--paper);border-radius:14px;overflow:hidden;
-  box-shadow:0 1px 0 var(--edge),0 18px 36px -20px rgba(24,32,46,.45);transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .45s;
+  box-shadow:0 1px 0 var(--edge),0 18px 36px -20px rgba(24,32,46,.45);transition:transform .3s cubic-bezier(.5,0,.75,0),opacity .3s;
   animation:pageIn .28s ease-out}
 @keyframes pageIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 .binding{height:30px;background:var(--cobalt);display:flex;justify-content:space-between;align-items:center;padding:0 22%}
@@ -424,6 +426,7 @@ function confetti(n=44){
 
 /* ======================= נתונים ======================= */
 let LOCAL_DAYS = null;
+const DAY_CACHE = {};
 function normalizeDay(day){
   const o = {title: day.title};
   for (const c of ["events","births","deaths"]){
@@ -434,9 +437,10 @@ function normalizeDay(day){
 }
 async function loadDay(key){
   if (LOCAL_DAYS){ if (!LOCAL_DAYS[key]) throw new Error("היום הזה לא נמצא בקובץ שנטען"); return normalizeDay(LOCAL_DAYS[key]); }
+  if (DAY_CACHE[key]) return DAY_CACHE[key];      // כבר נטען בביקור הזה: משחק נוסף מתחיל מיד
   const r = await fetch(DATA_BASE + key + ".json", {cache:"no-cache"});
   if (!r.ok) throw new Error("HTTP " + r.status);
-  return normalizeDay(await r.json());
+  return DAY_CACHE[key] = normalizeDay(await r.json());
 }
 // מרווח מינימלי בין כל שתי אפשרויות, וטווח מקסימלי מהתשובה - לפי התקופה
 const GAPS = [ {from:1900, gap:15, range:110}, {from:1700, gap:30, range:220}, {from:-9999, gap:60, range:450} ];
@@ -517,11 +521,12 @@ async function boot(date, mode="daily"){
   const dateStr = todayStr(date);
   clearScreenTimers();
   setScore(null);
-  app.innerHTML = '<div class="loader">טוען את דף היום</div>';
+  const st = store();
+  // מי שכבר שיחק היום רואה את הסיכום מיד, בלי לחכות לקובץ הנתונים
+  if (mode === "daily" && st.daily && st.daily[dateStr] && st.daily[dateStr].answers) return showSummary(st.daily[dateStr], "daily", false);
+  if (!DAY_CACHE[key]) app.innerHTML = '<div class="loader">טוען את דף היום</div>';
   let day;
   try { day = await loadDay(key); } catch(e){ return showLoadError(e, date, mode); }
-  const st = store();
-  if (mode === "daily" && st.daily && st.daily[dateStr] && st.daily[dateStr].answers) return showSummary(st.daily[dateStr], "daily", false);
   const seed = mode === "daily" ? "daily:" + dateStr : String(Math.random()) + Date.now();
   G = { date, dateStr, title: day.title, mode, questions: buildQuestions(day, seed, mode === "daily" ? DAILY_RECENT : 0), i: 0, answers: [], qStart: null, resumed: false };
   if (!G.questions.length) return showLoadError(new Error("אין מספיק נתונים ליום הזה"), date, mode);
@@ -634,7 +639,7 @@ function tearThen(fn){
   const p = document.querySelector(".page");
   if (!p || reduced) return fn();
   p.classList.add("tear");
-  setTimeout(fn, 430);
+  setTimeout(fn, 280);
 }
 
 // 3, 2, 1 לפני השאלה הראשונה, כדי שהשעון לא יתפוס אף אחד לא מוכן
@@ -725,6 +730,11 @@ function answer(year){
   const pts = correct ? ptsFor(elapsed) : 0;
   G.answers.push({ y: q.y, pick: year, correct, pts, time: +elapsed.toFixed(2), t: q.t, cat: q.cat, m: q.m });
   saveProgress(null);
+  // שאלה אחרונה: שומרים ושולחים את התוצאה כבר עכשיו, כך שהטבלה מוכנה כשמסך הסיכום נפתח
+  if (G.answers.length >= G.questions.length){
+    G.res = buildResult();
+    if (G.mode === "daily" && SCRIPT_URL) startBoard(G.res, true);
+  }
   document.querySelectorAll(".opt").forEach(b => {
     const y = +b.dataset.y; b.disabled = true;
     b.classList.add(y === q.y ? "right" : y === year ? "wrong" : "dim");
@@ -761,7 +771,9 @@ function answer(year){
   }, 450);
 }
 
-function finish(){
+function finish(){ showSummary(G.res || buildResult(), G.mode, true); }
+
+function buildResult(){
   const a = G.answers;
   const res = { date: G.dateStr, title: G.title, mode: G.mode,
     answers: a.map(x => ({ y: x.y, pick: x.pick, correct: x.correct, pts: x.pts, time: x.time, t: x.t, cat: x.cat, m: x.m })),
@@ -785,7 +797,7 @@ function finish(){
   }
   delete st.days; delete st.results; delete st.sent;   // שאריות מגרסאות קודמות
   save(st);
-  showSummary(res, G.mode, true);
+  return res;
 }
 
 function teaser(res){
@@ -801,18 +813,54 @@ function teaser(res){
 function shareText(res){
   const daily = res.mode === "daily";
   const q = teaser(res);
-  const sk = streakInfo();
   const lines = [
     daily ? `📅 היום, לפני… | האתגר של ${res.title}` : `📅 היום, לפני… | ${res.title}`,
     "",
     res.answers.map(a => a.correct ? "🟩" : "🟥").join(""),
     `קיבלתי ${res.total} מתוך ${res.max} 🎯`,
   ];
-  if (daily && sk.cur >= 2) lines.push(`🔥 ${sk.cur} ימים ברצף`);
   if (daily && res.pct !== undefined && res.pct !== null) lines.push(`עקפתי ${res.pct}% מהשחקנים היום`);
   if (q) lines.push("", daily ? "שאלה אחת מהאתגר, בלי לגלות:" : "שאלה אחת מהמשחק, בלי לגלות:", `${q} 🤔`);
   lines.push("", `נראה אתכם 👇`, GAME_URL);
   return lines.join("\n");
+}
+
+/* ---------- תמונת תוצאה לשיתוף (מצוירת במכשיר, מצורפת להודעה) ---------- */
+let shareFile = null;
+async function makeShareImage(res){
+  try {
+    if (document.fonts && document.fonts.load)
+      await Promise.all(["700 100px Karantina", "600 100px Oswald", "500 40px Rubik"].map(f => document.fonts.load(f, "א1"))).catch(() => {});
+    const W = 1080, H = 1080, c = document.createElement("canvas");
+    c.width = W; c.height = H;
+    const x = c.getContext("2d");
+    const box = (l, t, w, h, r) => { x.beginPath(); x.moveTo(l + r, t); x.arcTo(l + w, t, l + w, t + h, r); x.arcTo(l + w, t + h, l, t + h, r); x.arcTo(l, t + h, l, t, r); x.arcTo(l, t, l + w, t, r); x.closePath(); };
+    const K = '"Karantina", "Rubik", Arial, sans-serif', O = '"Oswald", "Karantina", Arial, sans-serif', R = 'Rubik, "Segoe UI", Arial, sans-serif';
+    x.direction = "rtl"; x.textAlign = "center"; x.textBaseline = "alphabetic";
+    x.fillStyle = "#E6EBF2"; x.fillRect(0, 0, W, H);
+    // דפי הלוח שמתחת, ואז הדף עצמו
+    x.fillStyle = "#EEF2F7"; box(120, 900, 840, 110, 36); x.fill();
+    x.fillStyle = "#F7F9FC"; box(95, 880, 890, 110, 36); x.fill();
+    x.save(); x.shadowColor = "rgba(24,32,46,.28)"; x.shadowBlur = 60; x.shadowOffsetY = 28;
+    x.fillStyle = "#FFFFFF"; box(70, 70, 940, 900, 40); x.fill(); x.restore();
+    x.save(); box(70, 70, 940, 900, 40); x.clip(); x.fillStyle = "#2A3BD4"; x.fillRect(70, 70, 940, 84); x.restore();
+    x.fillStyle = "#E6EBF2"; box(285, 98, 90, 28, 14); x.fill(); box(705, 98, 90, 28, 14); x.fill();
+    // תוכן
+    x.fillStyle = "#18202E"; x.font = `700 132px ${K}`; x.fillText("היום, לפני…", W / 2, 290);
+    x.fillStyle = "#5E6878"; x.font = `400 44px ${R}`;
+    x.fillText(res.mode === "daily" ? `האתגר היומי של ${res.title}` : res.title, W / 2, 356);
+    x.fillStyle = "#2A3BD4"; x.font = `600 290px ${O}`; x.fillText(String(res.total), W / 2, 640);
+    x.fillStyle = "#5E6878"; x.font = `400 76px ${K}`; x.fillText(`מתוך ${res.max}`, W / 2, 722);
+    const n = res.answers.length, sz = Math.min(64, Math.floor(760 / n) - 12), gap = 12, row = n * sz + (n - 1) * gap;
+    res.answers.forEach((a, k) => {                      // מימין לשמאל, כמו במשחק
+      x.fillStyle = a.correct ? "#0E9F6E" : "#E5484D";
+      box(W / 2 + row / 2 - sz - k * (sz + gap), 772, sz, sz, 14); x.fill();
+    });
+    x.fillStyle = "#18202E"; x.font = `500 44px ${R}`;
+    x.fillText(new URL(GAME_URL).host, W / 2, 920);
+    const blob = await new Promise(r => c.toBlob(r, "image/png"));
+    return blob ? new File([blob], "today-before.png", { type: "image/png" }) : null;
+  } catch(e){ return null; }
 }
 
 function gradeFor(res){
@@ -869,7 +917,7 @@ function showSummary(res, mode, fresh=false){
       ${daily ? "" : '<button class="btn" id="toDaily">לאתגר היומי</button>'}
       <button class="btn" id="practice">תרגול בתאריך אקראי</button>
     </div>
-    <div id="board">${daily && SCRIPT_URL ? '<div class="block"><div class="loader">בודק איך הלך לשאר השחקנים</div></div>' : ""}</div>
+    <div id="board" data-date="${res.date}">${!(daily && SCRIPT_URL) ? "" : cachedBoard(res) ? boardHtml(cachedBoard(res), res) : '<div class="block"><div class="loader">בודק איך הלך לשאר השחקנים</div></div>'}</div>
     ${statsBlock}
     <div class="block">
       <details class="rounds"><summary>השאלות והתשובות</summary>
@@ -904,10 +952,18 @@ function showSummary(res, mode, fresh=false){
       c.textContent = fmtClock(untilMidnight());
     }, 1000);
   }
+  shareFile = null;
+  makeShareImage(res).then(f => { shareFile = f; });      // מוכנה מראש, כדי שהשיתוף ייפתח מיד בלחיצה
   $("#share").onclick = async () => {
     const text = shareText(res);
     if (navigator.share && matchMedia("(pointer:coarse)").matches){
-      try { await navigator.share({ text }); return; } catch(e){ if (e.name === "AbortError") return; }
+      // בנייד: ההודעה נשלחת עם תמונת התוצאה, אם המכשיר תומך בצירוף קבצים
+      const withImage = shareFile && navigator.canShare && navigator.canShare({ files: [shareFile] });
+      try { await navigator.share(withImage ? { text, files: [shareFile] } : { text }); return; }
+      catch(e){
+        if (e.name === "AbortError") return;
+        if (withImage){ try { await navigator.share({ text }); return; } catch(e2){ if (e2.name === "AbortError") return; } }
+      }
     }
     if (!navigator.clipboard) return prompt("העתיקו:", text);
     navigator.clipboard.writeText(text).then(() => toast("התוצאה הועתקה, אפשר להדביק"), () => prompt("העתיקו:", text));
@@ -921,10 +977,19 @@ function showSummary(res, mode, fresh=false){
 function randomDate(){ const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.random() * 365)); return d; }
 
 /* ======================= השוואה לשחקנים (Apps Script) ======================= */
-async function loadBoard(res, fresh){
-  const st = store();
-  const needPost = fresh || !(st.sent2 || {})[res.date];
-  const box = () => { const b = $("#board"); return b && b.isConnected ? b : null; };
+// התוצאה נשלחת ברקע (startBoard) כבר בתשובה האחרונה. מסך הסיכום רק מציג את מה שחזר.
+let boardJob = null;                 // { date, promise } - בקשה שכבר יצאה
+let boardBusyNote = null;            // מה להציג אם השרת עמוס
+const cachedBoard = res => { const b = store().board; return b && b.date === res.date ? b.stats : null; };
+
+function startBoard(res, fresh){
+  const needPost = fresh || !(store().sent2 || {})[res.date];
+  boardJob = { date: res.date, promise: fetchStats(res, needPost) };
+  return boardJob.promise;
+}
+
+// מחזיר את הסטטיסטיקה, או null אם לא הצליח
+async function fetchStats(res, needPost){
   // בעומס השרת עונה "busy" - מנסים שוב עם המתנה הולכת וגדלה (ופיזור אקראי, שלא כולם ינסו יחד)
   for (let attempt = 0; attempt < 6; attempt++){
     try {
@@ -937,23 +1002,36 @@ async function loadBoard(res, fresh){
       }
       const stats = await r.json();
       if (stats.ok){
-        if (needPost){ const s2 = store(); s2.sent2 = { [res.date]: true }; save(s2); }
+        const s2 = store();
+        if (needPost) s2.sent2 = { [res.date]: true };
+        s2.board = { date: res.date, stats };        // להצגה מיידית בכניסה הבאה היום
         if (stats.percentile !== null && stats.percentile !== undefined){
           res.pct = stats.percentile;
-          const s3 = store(); if (s3.daily && s3.daily[res.date]){ s3.daily[res.date].pct = stats.percentile; save(s3); }
+          if (s2.daily && s2.daily[res.date]) s2.daily[res.date].pct = stats.percentile;
         }
-        if (box()) box().innerHTML = boardHtml(stats, res);
-        return;
+        save(s2);
+        return stats;
       }
-      if (!stats.retry) throw new Error(stats.error || "תשובה לא תקינה מהשרת");
-    } catch(e){
-      if (attempt === 5){ if (box()) box().innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שמורה במכשיר הזה ותישלח בכניסה הבאה.</div>`; return; }
-    }
-    if (!box()) return;                 // השחקן כבר עבר למסך אחר
-    const wait = Math.min(15000, 800 * 2 ** attempt) * (0.5 + Math.random());
-    if (attempt === 1) box().innerHTML = '<div class="block"><div class="loader">יש הרבה שחקנים כרגע, עוד רגע</div></div>';
-    await new Promise(r => setTimeout(r, wait));
+      if (!stats.retry) return null;                 // השרת דחה את הבקשה: אין טעם לנסות שוב
+    } catch(e){}
+    if (attempt === 5) return null;
+    if (attempt === 1 && boardBusyNote) boardBusyNote();
+    await new Promise(r => setTimeout(r, Math.min(15000, 800 * 2 ** attempt) * (0.5 + Math.random())));
   }
+  return null;
+}
+
+function loadBoard(res, fresh){
+  const box = () => { const b = $("#board"); return b && b.dataset.date === res.date ? b : null; };
+  const shown = () => !!(box() && box().querySelector(".versus"));
+  boardBusyNote = () => { if (box() && !shown()) box().innerHTML = '<div class="block"><div class="loader">יש הרבה שחקנים כרגע, עוד רגע</div></div>'; };
+  const job = boardJob && boardJob.date === res.date ? boardJob.promise : startBoard(res, fresh);
+  boardJob = null;
+  job.then(stats => {
+    if (!box()) return;                              // השחקן כבר עבר למסך אחר
+    if (stats) box().innerHTML = boardHtml(stats, res);
+    else if (!shown()) box().innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שמורה במכשיר הזה ותישלח בכניסה הבאה.</div>`;
+  });
 }
 
 function boardHtml(s, res){
