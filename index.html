@@ -988,6 +988,10 @@ function startBoard(res, fresh){
   return boardJob.promise;
 }
 
+// תשובה לכל שאלה, לפי הסדר - לאחוזי ההצלחה של כל שאלה בגיליון.
+// id: סוג + שנה (למשל e1987) - קבוע לאותה שאלה, ובאתגר היומי אין שתי שאלות עם אותה שנה
+const itemAnswers = res => res.answers.map(a => ({ id: a.cat[0] + a.y, ok: a.correct ? 1 : 0, t: a.time, y: a.pick }));
+
 // מחזיר את הסטטיסטיקה, או null אם לא הצליח
 async function fetchStats(res, needPost){
   // בעומס השרת עונה "busy" - מנסים שוב עם המתנה הולכת וגדלה (ופיזור אקראי, שלא כולם ינסו יחד)
@@ -995,7 +999,8 @@ async function fetchStats(res, needPost){
     try {
       let r;
       if (needPost){
-        const body = { date: res.date, player: playerId(), score: res.total, correct: res.correct, avgTime: res.avgTime };
+        const body = { date: res.date, player: playerId(), score: res.total, correct: res.correct, avgTime: res.avgTime,
+          answers: itemAnswers(res) };
         r = await fetch(SCRIPT_URL, { method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) });
       } else {
         r = await fetch(`${SCRIPT_URL}?date=${res.date}&score=${res.total}&player=${encodeURIComponent(playerId())}`);
