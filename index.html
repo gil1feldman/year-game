@@ -5,6 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>היום, לפני… | משחק יומי מתוך לוח השנה</title>
 <meta name="description" content="מה קרה היום לפני שנים, ובאיזו שנה? 10 שאלות מתוך לוח השנה, כל יום אתגר חדש.">
+<meta name="theme-color" content="#2A3BD4">
+<meta name="color-scheme" content="light dark">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="he_IL">
+<meta property="og:url" content="https://today-before.vercel.app/">
+<meta property="og:title" content="היום, לפני… | משחק יומי מתוך לוח השנה">
+<meta property="og:description" content="מה קרה היום לפני שנים, ובאיזו שנה? 10 שאלות, כל יום אתגר חדש.">
+<meta property="og:image" content="https://today-before.vercel.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23E6EBF2'/%3E%3Crect x='10' y='10' width='44' height='46' rx='7' fill='%23fff'/%3E%3Cpath d='M10 17a7 7 0 0 1 7-7h30a7 7 0 0 1 7 7v7H10z' fill='%232A3BD4'/%3E%3Crect x='19' y='14' width='9' height='4' rx='2' fill='%23E6EBF2'/%3E%3Crect x='36' y='14' width='9' height='4' rx='2' fill='%23E6EBF2'/%3E%3Ccircle cx='21' cy='41' r='4' fill='%232A3BD4'/%3E%3Ccircle cx='32' cy='41' r='4' fill='%232A3BD4'/%3E%3Ccircle cx='43' cy='41' r='4' fill='%23FFC53D'/%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Karantina:wght@400;700&family=Oswald:wght@500;600&family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
@@ -13,28 +26,45 @@
   --cobalt:#2A3BD4; --cobalt-dark:#1E2BA3; --sun:#FFC53D;
   --ok:#0E9F6E; --bad:#E5484D;
   --events:#2A3BD4; --births:#0E9F6E; --deaths:#7A5C99;
+  --accent:#2A3BD4; --btn:#FFFFFF; --pad1:#F7F9FC; --pad2:#EEF2F7; --edge:#cfd6e0; --mute:#cdd5e0; --tint:#EEF0FD; --histbar:#cfd8ef; --dash:#b9c2cf; --flame:#FF8A1F;
   --display:"Karantina", "Rubik", sans-serif;
   --num:"Oswald", "Karantina", "Rubik", sans-serif;   /* ספרות ברורות (8 מול 0), עברית נופלת ל-Karantina */
 }
+/* מצב כהה: לפי הגדרת המכשיר */
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0E131D; --paper:#19202E; --ink:#EDF0F5; --soft:#9BA6B8; --line:#2B3446; --tile:#232B3B;
+    --accent:#97A3FF; --btn:#1F2737; --pad1:#161C28; --pad2:#121823; --edge:#06080D; --mute:#3A4458; --tint:#262F55; --histbar:#36405E; --dash:#4A556B;
+    --events:#4C5CEB; --births:#0FA273; --deaths:#8C6FB5;
+  }
+}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font-family:Rubik,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5;min-height:100vh}
+body{background:var(--bg);color:var(--ink);font-family:Rubik,"Segoe UI",Arial,sans-serif;font-size:17px;line-height:1.5;min-height:100vh;
+  -webkit-tap-highlight-color:transparent;overflow-x:hidden}
 button{font-family:inherit}
 :focus-visible{outline:3px solid var(--sun);outline-offset:2px}
 .wrap{max-width:500px;margin:0 auto;padding:18px 16px 48px}
 
 /* כותרת המשחק */
-.brand{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:18px}
+.brand{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px;gap:10px}
 .brand h1{font-family:var(--display);font-weight:700;font-size:2.6rem;line-height:1;margin:0;letter-spacing:.5px}
-.brand .score-now{font-family:var(--display);font-size:1.9rem;color:var(--cobalt);line-height:1}
-.brand .score-now small{font-family:Rubik;font-size:.8rem;color:var(--soft);margin-right:4px}
+.brand-side{display:flex;align-items:center;gap:10px}
+.brand .score-now{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;font-size:1.9rem;color:var(--accent);line-height:1}
+.brand .score-now small{font-family:Rubik;font-weight:400;font-size:.8rem;color:var(--soft);margin-right:4px}
+.snd{width:38px;height:38px;border-radius:50%;border:2px solid var(--line);background:var(--btn);color:var(--ink);cursor:pointer;font-size:1.15rem;line-height:1;padding:0;display:grid;place-items:center}
+.ic{width:1em;height:1em;display:inline-block;vertical-align:-.13em;flex:none}
+.snd:hover{border-color:var(--accent)}
+.snd.off{opacity:.55}
 
 /* דף לוח שנה תלוש */
 .pad{position:relative;margin-bottom:10px}
-.pad::before,.pad::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:20px;background:#F7F9FC;border-radius:0 0 14px 14px;box-shadow:0 1px 0 #cfd6e0;z-index:0}
-.pad::after{left:20px;right:20px;bottom:-12px;background:#EEF2F7}
+.pad::before,.pad::after{content:"";position:absolute;left:10px;right:10px;bottom:-6px;height:20px;background:var(--pad1);border-radius:0 0 14px 14px;box-shadow:0 1px 0 var(--edge);z-index:0}
+.pad::after{left:20px;right:20px;bottom:-12px;background:var(--pad2)}
 .page{position:relative;z-index:1;background:var(--paper);border-radius:14px;overflow:hidden;
-  box-shadow:0 1px 0 #cfd6e0,0 18px 36px -20px rgba(24,32,46,.45);transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .45s}
+  box-shadow:0 1px 0 var(--edge),0 18px 36px -20px rgba(24,32,46,.45);transition:transform .45s cubic-bezier(.5,0,.75,0),opacity .45s;
+  animation:pageIn .28s ease-out}
+@keyframes pageIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 .binding{height:30px;background:var(--cobalt);display:flex;justify-content:space-between;align-items:center;padding:0 22%}
 .binding i{width:30px;height:10px;border-radius:5px;background:var(--bg);box-shadow:inset 0 2px 0 rgba(0,0,0,.25)}
 .perf{height:8px;background:radial-gradient(circle at 7px 4px,var(--bg) 2.5px,transparent 3px) repeat-x;background-size:14px 8px;border-bottom:1px dashed var(--line)}
@@ -43,148 +73,194 @@ button{font-family:inherit}
 
 /* מסך פתיחה */
 .day{text-align:center;padding:18px 0 6px}
-.day .num{font-family:var(--display);font-weight:700;font-size:10rem;line-height:.8;display:block}
-.day .month{font-family:var(--display);font-size:2.6rem;line-height:1}
+.day .num{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;font-size:8rem;line-height:.95;display:block}
+.day .month{font-family:var(--display);font-size:3rem;line-height:1;margin-top:4px}
 .day .weekday{color:var(--soft);font-size:.95rem}
 .lead{text-align:center;font-size:1.05rem;margin:18px 0 6px}
 .rules{margin:16px auto 0;padding:0;list-style:none;max-width:340px;color:var(--soft);font-size:.95rem}
 .rules li{padding:6px 0;border-top:1px solid var(--line)}
 .rules li b{color:var(--ink);font-weight:500}
-.name{display:block;margin:18px auto 0;font:inherit;font-size:1rem;padding:11px 14px;border:2px solid var(--line);border-radius:10px;width:100%;max-width:340px;text-align:center;background:var(--tile)}
-.name:focus{border-color:var(--cobalt);outline:none;background:#fff}
 
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--line);background:#fff;color:var(--ink);
-  border-radius:10px;padding:10px 18px;font-size:1rem;font-weight:500;cursor:pointer}
-.btn:hover{border-color:var(--cobalt);color:var(--cobalt)}
-.btn.main{background:var(--cobalt);border-color:var(--cobalt);color:#fff;font-size:1.15rem;padding:14px 34px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:2px solid var(--line);background:var(--btn);color:var(--ink);
+  border-radius:10px;padding:10px 18px;font-size:1rem;font-weight:500;cursor:pointer;transition:transform .08s}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn:active{transform:scale(.97)}
+.btn.main{background:var(--cobalt);border-color:var(--cobalt);color:#fff;font-size:1.15rem;padding:14px 34px;font-weight:700;box-shadow:0 4px 0 var(--cobalt-dark)}
 .btn.main:hover{background:var(--cobalt-dark);border-color:var(--cobalt-dark);color:#fff}
+.btn.main:active{transform:translateY(3px);box-shadow:0 1px 0 var(--cobalt-dark)}
 .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
+.actions.sec{margin-top:14px}
+.actions.sec .btn{font-size:.92rem;padding:8px 14px}
+.btn.wide{width:100%;max-width:380px}
+details.how{max-width:340px;margin:14px auto 0;text-align:center}
+details.how summary{cursor:pointer;color:var(--soft);font-size:.9rem;text-decoration:underline;text-underline-offset:3px;list-style:none}
+details.how summary::-webkit-details-marker{display:none}
+details.how .rules{text-align:right;margin-top:10px}
 .small-note{text-align:center;color:var(--soft);font-size:.85rem;margin-top:12px}
+
+/* רצף ימים + שבוע אחרון */
+.streak{text-align:center;font-weight:700;margin:12px 0 0}
+.streak-box{margin:16px auto 0;padding:14px 12px 12px;background:var(--tile);border-radius:12px;text-align:center;max-width:380px}
+.streak-box .flame{font-family:var(--display);font-weight:700;font-size:1.9rem;line-height:1;display:flex;justify-content:center;align-items:center;gap:6px}
+.streak-box .flame b{font-family:var(--num);font-weight:600;color:var(--accent)}
+.streak-box .sub{color:var(--soft);font-size:.85rem;margin-top:2px}
+.week{display:flex;justify-content:center;gap:8px;margin-top:12px}
+.week span{display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.72rem;color:var(--soft)}
+.week span i{width:28px;height:28px;border-radius:50%;border:2px solid var(--mute);display:grid;place-items:center;font-style:normal;font-size:.85rem;font-weight:700;color:#fff;background:var(--btn)}
+.week span.done i{background:var(--cobalt);border-color:var(--cobalt)}
+.week span.today{color:var(--ink);font-weight:700}
+.week span.today i{box-shadow:0 0 0 3px var(--sun)}
+.next{margin-top:12px;font-size:.9rem;color:var(--soft)}
+.next b{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;font-size:1.25rem;color:var(--ink);margin-right:6px;letter-spacing:.5px}
+
+/* ספירה לאחור לפני השאלה הראשונה */
+.ready{text-align:center;padding:34px 0 40px}
+.ready .label{color:var(--soft)}
+.ready .num{display:block;font-family:var(--num);font-weight:600;font-size:8rem;line-height:1.1;color:var(--accent)}
+.ready .num.pop{animation:pop .5s cubic-bezier(.2,1.6,.4,1)}
 
 /* סבב */
 .timer{height:6px;background:var(--line)}
 .timer i{display:block;height:100%;background:var(--sun);transform-origin:right center}
+.timer i.hurry{background:var(--bad)}
 .round-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
 .cat{font-weight:700;font-size:.95rem;display:inline-flex;align-items:center;gap:8px}
-.cat::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor}
-.cat.events{color:var(--events)} .cat.births{color:var(--births)} .cat.deaths{color:var(--deaths)}
+.cat::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--soft)}
+.cat.events::before{background:var(--events)} .cat.births::before{background:var(--births)} .cat.deaths::before{background:var(--deaths)}
 /* בסבב עצמו: סוג השאלה בולט - תווית מלאה בצבע */
 .round-head .cat{font-size:1.25rem;color:#fff;padding:5px 16px 5px 14px;border-radius:999px;gap:0}
 .round-head .cat::before{display:none}
 .round-head .cat.events{background:var(--events)} .round-head .cat.births{background:var(--births)} .round-head .cat.deaths{background:var(--deaths)}
-.secs{font-family:var(--display);font-size:2.2rem;line-height:1;color:var(--soft);min-width:2ch;text-align:left}
-.secs.hurry{color:var(--bad)}
+.clock{display:flex;align-items:center;gap:10px}
+.worth{font-family:var(--num);font-weight:600;font-size:.95rem;color:var(--accent);background:var(--tint);border-radius:999px;padding:2px 10px;font-variant-numeric:tabular-nums}
+.worth.low{color:var(--soft);background:var(--tile)}
+.secs{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;font-size:2.2rem;line-height:1;color:var(--soft);min-width:2ch;text-align:left}
+.secs.hurry{color:var(--bad);animation:beat .5s ease-in-out infinite}
+@keyframes beat{50%{transform:scale(1.18)}}
 .clue{font-size:1.3rem;font-weight:500;line-height:1.55;min-height:5.2em;margin:0}
-.mask{display:inline-block;background:var(--tile);border:1px dashed #b9c2cf;border-radius:4px;padding:0 6px;color:var(--soft);font-size:.8em;font-weight:400}
+.mask{display:inline-block;background:var(--tile);border:1px dashed var(--dash);border-radius:4px;padding:0 6px;color:var(--soft);font-size:.8em;font-weight:400}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-.opt{position:relative;font-family:var(--display);font-weight:700;font-size:2.9rem;line-height:1;padding:16px 8px 12px;border-radius:12px;
-  border:2px solid transparent;background:var(--tile);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s}
-.opt:hover:not(:disabled){border-color:var(--cobalt)}
+.opt{position:relative;font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;font-size:2.3rem;line-height:1;padding:15px 8px 13px;border-radius:12px;
+  border:2px solid transparent;background:var(--tile);color:var(--ink);cursor:pointer;transition:background .15s,border-color .15s,transform .08s,opacity .2s;touch-action:manipulation}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:active:not(:disabled){transform:scale(.96)}
 .opt:disabled{cursor:default}
 .opt .k{position:absolute;top:7px;right:10px;font-family:Rubik;font-size:.7rem;font-weight:500;color:var(--soft)}
-.opt.right{background:var(--ok);color:#fff} .opt.right .k{color:#fff}
-.opt.wrong{background:var(--bad);color:#fff} .opt.wrong .k{color:#fff}
+.opt.right{background:var(--ok);color:#fff;animation:pop .45s cubic-bezier(.2,1.6,.4,1)} .opt.right .k{color:#fff}
+.opt.wrong{background:var(--bad);color:#fff;animation:shake .4s} .opt.wrong .k{color:#fff}
 .opt.dim{opacity:.35}
+.feedback .ic{margin:0 2px}
+@keyframes pop{0%{transform:scale(.9)}60%{transform:scale(1.07)}100%{transform:scale(1)}}
+@keyframes shake{20%{transform:translateX(7px)}40%{transform:translateX(-7px)}60%{transform:translateX(5px)}80%{transform:translateX(-3px)}}
 .feedback{text-align:center;font-weight:700;margin-top:14px;min-height:1.5em}
+.feedback.show{animation:pop .4s cubic-bezier(.2,1.6,.4,1)}
+.ago{text-align:center;color:var(--soft);font-size:.9rem;min-height:1.4em}
 .track{display:flex;gap:5px;justify-content:center;margin:18px 0 0}
-.track span{width:24px;height:6px;border-radius:3px;background:#cdd5e0}
+.track span{width:24px;height:6px;border-radius:3px;background:var(--mute)}
 .track span.now{background:var(--ink)}
 .track span.ok{background:var(--ok)} .track span.bad{background:var(--bad)}
+.hint{text-align:center;color:var(--soft);font-size:.8rem;margin-top:10px;min-height:1.3em}
 
 /* סיכום */
 .result{text-align:center;padding-top:6px}
 .result .label{color:var(--soft)}
-.result .big{font-family:var(--display);font-weight:700;font-size:9rem;line-height:.85;color:var(--cobalt);display:block}
+.result .grade{font-family:var(--display);font-weight:700;font-size:1.75rem;line-height:1.05;margin:4px 0 0}
+.scoreline{display:flex;justify-content:center;align-items:baseline;gap:12px}
+.result .big{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px;font-size:6.2rem;line-height:1.05;color:var(--accent)}
 .result .of{font-family:var(--display);font-size:2rem;color:var(--soft)}
+.badge{display:inline-flex;align-items:center;gap:6px;background:var(--sun);color:#18202E;font-weight:700;font-size:.9rem;border-radius:999px;padding:4px 14px;margin:10px 4px 0;animation:pop .5s cubic-bezier(.2,1.6,.4,1) .9s both}
 .squares{display:flex;gap:5px;justify-content:center;margin:14px 0 4px}
-.squares span{width:22px;height:22px;border-radius:5px}
+.squares span{width:22px;height:22px;border-radius:5px;animation:pop .35s cubic-bezier(.2,1.6,.4,1) both}
 .facts{display:flex;justify-content:center;gap:28px;color:var(--soft);font-size:.9rem;margin-top:10px}
-.facts b{display:block;font-family:var(--display);font-size:2rem;line-height:1;color:var(--ink)}
+.facts b{display:block;font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;font-size:1.7rem;line-height:1.1;color:var(--ink)}
 .block{margin-top:24px;padding-top:20px;border-top:1px dashed var(--line)}
 .block h2{font-size:1.05rem;font-weight:700;margin:0 0 12px}
 .versus{text-align:center;margin:0 0 14px;font-size:1.1rem}
-.versus b{display:block;font-family:var(--display);font-weight:700;font-size:4.5rem;line-height:.9;color:var(--cobalt)}
+.versus b{display:block;font-family:var(--num);font-weight:600;font-size:3.6rem;line-height:1;color:var(--accent)}
 .hist{display:flex;align-items:flex-end;gap:4px;height:110px;direction:ltr;margin-top:24px}
-.hist div{flex:1;background:#cfd8ef;border-radius:3px 3px 0 0;position:relative;min-height:3px}
-.hist div.me{background:var(--cobalt)}
+.hist div{flex:1;background:var(--histbar);border-radius:3px 3px 0 0;position:relative;min-height:3px}
+.hist div.me{background:var(--accent)}
 .hist div em{position:absolute;top:-19px;left:0;right:0;text-align:center;font-style:normal;font-size:.72rem;color:var(--soft)}
 .hist-x{display:flex;justify-content:space-between;direction:ltr;font-size:.72rem;color:var(--soft);margin-top:4px}
 .hist-cap{text-align:center;color:var(--soft);font-size:.85rem;margin-top:6px}
-.leaders{list-style:none;margin:0;padding:0;counter-reset:r}
-.leaders li{display:flex;align-items:center;gap:10px;padding:8px 6px;border-bottom:1px solid var(--line);counter-increment:r}
-.leaders li::before{content:counter(r);font-family:var(--display);font-size:1.5rem;width:1.4em;color:var(--soft);text-align:center}
-.leaders li .who{flex:1}
-.leaders li .pts{font-family:var(--display);font-size:1.6rem;font-weight:700}
-.leaders li.me{background:#EEF0FD;border-radius:8px}
 details.rounds summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between}
+details.rounds summary::-webkit-details-marker{display:none}
 details.rounds summary::after{content:"+";font-size:1.3rem;color:var(--soft)}
 details.rounds[open] summary::after{content:"−"}
 .rrow{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:.95rem}
 .rrow:last-child{border:none}
-.rrow .yr{font-family:var(--display);font-size:2rem;font-weight:700;line-height:1;min-width:2.4em}
+.rrow .yr{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;font-size:1.6rem;line-height:1;min-width:2.8em}
 .rrow .yr.ok{color:var(--ok)} .rrow .yr.bad{color:var(--bad)}
 .rrow .meta{color:var(--soft);font-size:.82rem}
-.rrow a{color:var(--cobalt)}
+.rrow a{color:var(--accent)}
 
 .loader{padding:40px 0;text-align:center;color:var(--soft)}
+.loader::after{content:"";display:block;width:26px;height:26px;margin:14px auto 0;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spin .8s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
 .drop{border:2px dashed var(--line);border-radius:12px;padding:20px;text-align:center;margin-top:14px}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .3s;pointer-events:none;z-index:30;max-width:90vw;text-align:center}
 .toast.on{opacity:1}
-.streak{text-align:center;font-weight:700;margin:12px 0 0}
-.tag{font-family:Rubik;font-size:.8rem;font-weight:500;background:var(--sun);color:var(--ink);border-radius:6px;padding:2px 8px;vertical-align:middle}
+.tag{font-family:Rubik;font-size:.8rem;font-weight:500;background:var(--sun);color:#18202E;border-radius:6px;padding:2px 8px;vertical-align:middle}
 footer{text-align:center;color:var(--soft);font-size:.78rem;margin-top:30px}
 footer a{color:var(--soft)}
+
+/* קונפטי */
+.confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:20}
+.confetti i{position:absolute;top:-16px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards}
+@keyframes fall{to{transform:translate3d(var(--dx),105vh,0) rotate(var(--rot))}}
+
 /* מסכים נמוכים (נייד): הכול נכנס בלי גלילה במהלך הסבב */
 @media (max-height:780px){
   body{font-size:16px}
   .wrap{padding:10px 12px 28px}
   .brand{margin-bottom:10px}
   .brand h1{font-size:2.1rem}
+  .snd{width:34px;height:34px}
   .binding{height:24px}
   .page-body{padding:14px 16px 16px}
   .day{padding:8px 0 0}
-  .day .num{font-size:7.5rem}
-  .day .month{font-size:2.2rem}
+  .day .num{font-size:6rem}
+  .day .month{font-size:2.6rem}
   .lead{margin:10px 0 2px}
   .rules{margin-top:8px;font-size:.9rem}
   .rules li{padding:4px 0}
-  .name{margin-top:12px;padding:9px 12px}
   .actions{margin-top:14px}
+  .streak-box{margin-top:12px;padding:10px 10px 9px}
+  .week span i{width:24px;height:24px}
   .round-head{margin-bottom:8px}
   .clue{font-size:1.15rem;min-height:4.7em;line-height:1.45}
   .opts{gap:8px;margin-top:12px}
-  .opt{font-size:2.4rem;padding:13px 8px 10px}
+  .opt{font-size:2rem;padding:12px 8px 10px}
   .feedback{margin-top:8px}
   .track{margin-top:12px}
-  .result .big{font-size:7rem}
+  .result .big{font-size:5.2rem}
+  .result .grade{font-size:1.6rem}
+  .ready .num{font-size:6rem}
   footer{margin-top:18px}
 }
 @media (max-height:660px){
   .brand h1{font-size:1.8rem}
-  .day .num{font-size:5.8rem}
+  .day .num{font-size:4.8rem}
   .clue{font-size:1.05rem;min-height:4.5em}
-  .opt{font-size:2.1rem;padding:10px 6px 8px}
+  .opt{font-size:1.8rem;padding:10px 6px 8px}
   .secs{font-size:1.8rem}
 }
-@media (max-width:380px){ .day .num{font-size:8rem} .opt{font-size:2.4rem} .result .big{font-size:7.5rem} }
-/* מספרים: Oswald - צר כמו פוסטר, אבל עם 8 ו-0 שונים בבירור */
-.opt,.day .num,.result .big,.facts b,.rrow .yr,.secs,.versus b,.brand .score-now,.leaders li .pts{font-family:var(--num);font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:.5px}
-.opt{font-size:2.3rem;padding:15px 8px 13px}
-.day .num{font-size:8rem;line-height:.95}
-.day .month{font-size:3rem;line-height:1;margin-top:4px}
-.result .big{font-size:7rem;line-height:1}
-.facts b{font-size:1.7rem}
-.rrow .yr{font-size:1.6rem}
-.versus b{font-size:3.6rem}
-@media (max-height:780px){ .opt{font-size:2rem;padding:12px 8px 10px} .day .num{font-size:6rem} .day .month{font-size:2.6rem} .result .big{font-size:5.6rem} }
-@media (max-height:660px){ .opt{font-size:1.8rem;padding:10px 6px 8px} .day .num{font-size:4.8rem} }
-@media (max-width:380px){ .opt{font-size:1.9rem} .result .big{font-size:5.4rem} }
-@media (prefers-reduced-motion:reduce){ .page{transition:none} .page.tear{transform:none;opacity:0} }
+@media (max-width:380px){ .opt{font-size:1.9rem} .result .big{font-size:5.4rem} .facts{gap:18px} .week{gap:5px} }
+@media (prefers-reduced-motion:reduce){
+  .page{transition:none;animation:none} .page.tear{transform:none;opacity:0}
+  .opt.right,.opt.wrong,.feedback.show,.squares span,.badge,.secs.hurry,.ready .num.pop{animation:none}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
-  <div class="brand"><h1>היום, לפני…</h1><div class="score-now" id="scoreNow"></div></div>
+  <div class="brand">
+    <h1>היום, לפני…</h1>
+    <div class="brand-side">
+      <div class="score-now" id="scoreNow" aria-live="off"></div>
+      <button class="snd" id="snd" type="button"></button>
+    </div>
+  </div>
   <main id="app"><div class="loader">טוען את דף היום</div></main>
   <footer>הנתונים מוויקיפדיה העברית, ברישיון <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.he" target="_blank" rel="noopener">CC BY-SA 4.0</a></footer>
 </div>
@@ -199,9 +275,11 @@ const ROUNDS = 10;
 const TIME_LIMIT = 10;         // שניות לסבב
 const MAX_PTS = 10, MIN_PTS = 5;
 const GRACE = 3;               // תשובה נכונה תוך GRACE שניות = ניקוד מלא
-const REVEAL_MS = 1500;
+const REVEAL_MS = 2200;        // כמה זמן רואים את התשובה לפני מעבר אוטומטי (אפשר לדלג בהקשה)
 const DAILY_RECENT = 5;      // באתגר היומי: לפחות 5 שאלות שהתשובה עליהן מ-30 השנים האחרונות
 const RECENT_YEARS = 30;
+const SOUND_DEFAULT = true;    // צלילים ורטט דולקים כברירת מחדל (השחקן יכול לכבות בכפתור שבכותרת)
+const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 const STORE_KEY = "yearGame_v2";
 const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const CAT_LABEL = {events:"אירוע", births:"נולד/ה", deaths:"נפטר/ה"};
@@ -214,7 +292,7 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;
 const fmtNum = n => Number(n).toLocaleString("he-IL");
 const fmtYear = y => y < 0 ? `${-y} לפנה"ס` : String(y);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-function toast(m){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); setTimeout(()=>t.classList.remove("on"),1800); }
+function toast(m, ms=1800){ const t=$("#toast"); t.textContent=m; t.classList.add("on"); clearTimeout(toast.t); toast.t=setTimeout(()=>t.classList.remove("on"),ms); }
 function store(){ try{ return JSON.parse(localStorage.getItem(STORE_KEY)) || {} }catch(e){ return {} } }
 function save(s){ try{ localStorage.setItem(STORE_KEY, JSON.stringify(s)) }catch(e){} }
 function playerId(){
@@ -235,7 +313,114 @@ function maskText(t){
 const wikiLink = m => m ? `https://he.wikipedia.org/wiki/${encodeURIComponent(m.replace(/ /g,"_"))}` : null;
 const todayStr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const binding = () => `<div class="binding" aria-hidden="true"><i></i><i></i></div><div class="perf" aria-hidden="true"></div>`;
-const setScore = v => { $("#scoreNow").innerHTML = v === null ? "" : `${v}<small>נק'</small>`; };
+const daysWord = n => n === 1 ? "יום אחד" : `${n} ימים`;
+function yearsAgo(y){
+  const n = new Date().getFullYear() - y - (y < 0 ? 1 : 0);
+  return n <= 0 ? "השנה" : n === 1 ? "לפני שנה" : n === 2 ? "לפני שנתיים" : `לפני ${fmtNum(n)} שנים`;
+}
+const ptsFor = elapsed => elapsed <= GRACE ? MAX_PTS
+  : Math.round(MAX_PTS - (MAX_PTS - MIN_PTS) * (Math.min(TIME_LIMIT, elapsed) - GRACE) / (TIME_LIMIT - GRACE));
+
+/* ---------- אייקונים (מצוירים, בצבעי המשחק) ---------- */
+const svg = (inner, cls="") => `<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${inner}</svg>`;
+const ICON = {
+  flame: `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="var(--flame)" d="M12 1.8c.7 3.7 5.8 5.9 5.8 11.4a5.8 5.8 0 0 1-11.6 0c0-2 .8-3.5 1.9-4.6.2 1.6.9 2.6 1.9 2.9-.4-3.7.3-7.3 2-9.7z"/><path fill="var(--sun)" d="M12 12.2c.4 1.8 2.5 2.6 2.5 4.8a2.5 2.5 0 0 1-5 0c0-2.1 1.8-2.9 2.5-4.8z"/></svg>`,
+  trophy: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z" fill="currentColor"/><path d="M8 5H5v1.5A2.5 2.5 0 0 0 7.5 9M16 5h3v1.5A2.5 2.5 0 0 1 16.5 9M12 13v4M8.5 20h7"/>'),
+  share: svg('<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'),
+  sndOn: svg('<path d="M4 9.5h3l4-3.5v12l-4-3.5H4z" fill="currentColor"/><path d="M15 9a4.2 4.2 0 0 1 0 6M17.8 6.5a8 8 0 0 1 0 11"/>'),
+  sndOff: svg('<path d="M4 9.5h3l4-3.5v12l-4-3.5H4z" fill="currentColor"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5"/>')
+};
+
+/* ---------- ניקוד בכותרת (עם ספירה) ---------- */
+let scoreShown = 0;
+function countUp(el, from, to, ms){
+  if (!el) return;
+  if (reduced || from === to){ el.textContent = to; return; }
+  const t0 = performance.now();
+  const step = now => {
+    const p = Math.min(1, (now - t0) / ms);
+    el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+    if (p < 1 && el.isConnected) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function setScore(v){
+  const el = $("#scoreNow");
+  if (v === null){ el.innerHTML = ""; scoreShown = 0; return; }
+  el.innerHTML = `<span id="scoreVal">${scoreShown}</span><small>נק'</small>`;
+  countUp($("#scoreVal"), scoreShown, v, 450);
+  scoreShown = v;
+}
+
+/* ---------- צלילים ורטט ---------- */
+let AC = null;
+const soundOn = () => { const s = store(); return s.sound === undefined ? SOUND_DEFAULT : !!s.sound; };
+function audioInit(){
+  if (!soundOn()) return;
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
+  } catch(e){ AC = null; }
+}
+function tone(freq, dur, o={}){
+  if (!AC || !soundOn()) return;
+  try {
+    const t = AC.currentTime + (o.at || 0), osc = AC.createOscillator(), g = AC.createGain();
+    osc.type = o.type || "sine";
+    osc.frequency.setValueAtTime(freq, t);
+    if (o.to) osc.frequency.exponentialRampToValueAtTime(o.to, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(o.vol || 0.07, t + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g); g.connect(AC.destination);
+    osc.start(t); osc.stop(t + dur + 0.03);
+  } catch(e){}
+}
+const buzz = p => { if (!soundOn()) return; try { navigator.vibrate && navigator.vibrate(p); } catch(e){} };
+const SFX = {
+  ok(){ tone(660, .12); tone(990, .22, {at:.09}); buzz(25); },
+  bad(){ tone(196, .3, {type:"triangle", to:130, vol:.09}); buzz([40, 50, 40]); },
+  tick(){ tone(880, .05, {vol:.035}); },
+  count(){ tone(440, .09, {vol:.05}); },
+  go(){ tone(660, .16, {vol:.06}); },
+  win(){ [523, 659, 784, 1047].forEach((f,i) => tone(f, .24, {at:i*.11})); buzz([30, 40, 30, 40, 60]); },
+  done(){ tone(523, .16); tone(659, .24, {at:.12}); }
+};
+function paintSound(){
+  const b = $("#snd"), on = soundOn();
+  b.innerHTML = on ? ICON.sndOn : ICON.sndOff;
+  b.classList.toggle("off", !on);
+  b.setAttribute("aria-pressed", on);
+  b.setAttribute("aria-label", on ? "צלילים ורטט פועלים. לחיצה מכבה" : "צלילים ורטט כבויים. לחיצה מפעילה");
+  b.title = on ? "לכבות צלילים" : "להפעיל צלילים";
+}
+$("#snd").onclick = () => {
+  const s = store(); s.sound = !soundOn(); save(s);
+  paintSound();
+  if (s.sound){ audioInit(); SFX.go(); }
+  toast(s.sound ? "הצלילים פועלים" : "הצלילים כבויים", 1200);
+};
+paintSound();
+
+/* ---------- קונפטי ---------- */
+function confetti(n=44){
+  if (reduced) return;
+  const colors = ["#2A3BD4", "#FFC53D", "#0E9F6E", "#E5484D", "#7A5C99"];
+  const box = document.createElement("div");
+  box.className = "confetti"; box.setAttribute("aria-hidden", "true");
+  for (let k = 0; k < n; k++){
+    const i = document.createElement("i");
+    i.style.left = (Math.random() * 100) + "%";
+    i.style.background = colors[k % colors.length];
+    i.style.setProperty("--dx", (Math.random() * 160 - 80) + "px");
+    i.style.setProperty("--rot", (Math.random() * 1080 - 540) + "deg");
+    i.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+    i.style.animationDelay = (Math.random() * .5) + "s";
+    box.appendChild(i);
+  }
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), 4200);
+}
 
 /* ======================= נתונים ======================= */
 let LOCAL_DAYS = null;
@@ -322,24 +507,45 @@ function mixOrder(qs, rand){
 
 /* ======================= מסכים ======================= */
 let G = null;
+let nextTick = null;                   // שעון "האתגר הבא בעוד"
+function clearScreenTimers(){ clearInterval(nextTick); nextTick = null; }
 
 // mode: "daily" = האתגר היומי (זהה לכולם, נכנס לטבלה) | "free" = משחק חופשי מהתאריך של היום | "practice" = תאריך אקראי
 async function boot(date, mode="daily"){
   if (mode === "practice_again"){ date = randomDate(); mode = "practice"; }
   const key = `${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
   const dateStr = todayStr(date);
+  clearScreenTimers();
   setScore(null);
   app.innerHTML = '<div class="loader">טוען את דף היום</div>';
   let day;
   try { day = await loadDay(key); } catch(e){ return showLoadError(e, date, mode); }
   const st = store();
-  if (mode === "daily" && st.daily && st.daily[dateStr]) return showSummary(st.daily[dateStr], "daily", false);
+  if (mode === "daily" && st.daily && st.daily[dateStr] && st.daily[dateStr].answers) return showSummary(st.daily[dateStr], "daily", false);
   const seed = mode === "daily" ? "daily:" + dateStr : String(Math.random()) + Date.now();
-  G = { date, dateStr, title: day.title, mode, questions: buildQuestions(day, seed, mode === "daily" ? DAILY_RECENT : 0), i: 0, answers: [] };
+  G = { date, dateStr, title: day.title, mode, questions: buildQuestions(day, seed, mode === "daily" ? DAILY_RECENT : 0), i: 0, answers: [], qStart: null, resumed: false };
+  if (!G.questions.length) return showLoadError(new Error("אין מספיק נתונים ליום הזה"), date, mode);
+
+  // אתגר יומי שנקטע באמצע (רענון, סגירת לשונית): ממשיכים מאותה נקודה, והשעון של השאלה שנקטעה ממשיך לרוץ
+  const p = st.progress;
+  if (mode === "daily" && p && p.date === dateStr && Array.isArray(p.answers)
+      && p.answers.length <= G.questions.length && p.answers.every((a,k) => G.questions[k].y === a.y)){
+    G.answers = p.answers; G.i = p.answers.length;
+    if (G.i >= G.questions.length) return finish();
+    G.qStart = p.qi === G.i ? p.qStart : null;
+    G.resumed = G.i > 0 || !!G.qStart;
+  }
   showIntro();
 }
 
-/* ---------- רצף ימים ---------- */
+function saveProgress(qStart){
+  if (!G || G.mode !== "daily") return;
+  const s = store();
+  s.progress = { date: G.dateStr, answers: G.answers, qi: G.i, qStart: qStart || null };
+  save(s);
+}
+
+/* ---------- רצף ימים וסטטיסטיקה אישית ---------- */
 function streakInfo(){
   const daily = store().daily || {};
   const has = d => !!daily[todayStr(d)];
@@ -358,37 +564,69 @@ function streakInfo(){
   }
   return { cur, best, playedToday, total: days.length };
 }
+function myStats(exceptDate){
+  const daily = store().daily || {};
+  const all = Object.keys(daily).filter(k => typeof daily[k].total === "number");
+  const totals = all.map(k => daily[k].total);
+  const others = all.filter(k => k !== exceptDate).map(k => daily[k].total);
+  return { played: totals.length,
+    avg: totals.length ? Math.round(totals.reduce((s,v) => s + v, 0) / totals.length) : 0,
+    best: totals.length ? Math.max(...totals) : 0,
+    prevBest: others.length ? Math.max(...others) : null };
+}
+function weekStrip(){
+  const daily = store().daily || {};
+  const L = ["א","ב","ג","ד","ה","ו","ש"], today = new Date();
+  let h = "", n = 0;
+  for (let k = 6; k >= 0; k--){
+    const d = new Date(today); d.setDate(d.getDate() - k);
+    const done = !!daily[todayStr(d)]; if (done) n++;
+    h += `<span class="${done ? "done" : ""}${k === 0 ? " today" : ""}"><i>${done ? "✓" : ""}</i>${L[d.getDay()]}</span>`;
+  }
+  return `<div class="week" role="img" aria-label="שיחקת ב-${n} מתוך 7 הימים האחרונים">${h}</div>`;
+}
 
 function showIntro(){
   window.scrollTo(0, 0);
-  const s = store(), d = G.date, daily = G.mode === "daily";
+  clearScreenTimers();
+  const d = G.date, daily = G.mode === "daily";
   const weekday = new Intl.DateTimeFormat("he-IL", {weekday:"long"}).format(d);
   const sk = streakInfo();
   const modeTag = G.mode === "free" ? '<span class="tag">משחק חופשי</span>' : G.mode === "practice" ? '<span class="tag">תרגול</span>' : "";
-  const streakLine = daily && sk.cur >= 2
-    ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף. שחק/י היום כדי לשמור על הרצף.</p>` : "";
+  // שחקנים חוזרים רואים את הרצף ואת השבוע האחרון; מי שהרצף שלו בסכנה מקבל תזכורת
+  let streakBox = "";
+  if (daily && sk.total >= 1){
+    const head = sk.cur >= 1
+      ? `<div class="flame">${ICON.flame}<b>${sk.cur}</b> ${sk.cur === 1 ? "יום" : "ימים"} ברצף</div><div class="sub">האתגר של היום שומר על הרצף</div>`
+      : `<div class="flame">מתחילים רצף חדש</div><div class="sub">${sk.best >= 2 ? `השיא שלך: ${daysWord(sk.best)} ברצף` : "כל יום דף חדש"}</div>`;
+    streakBox = `<div class="streak-box">${head}${weekStrip()}</div>`;
+  }
   const modeRule = daily
     ? `<li><b>האתגר היומי:</b> כולם מקבלים היום את אותן שאלות, ורק הוא נכנס לטבלה</li>`
     : `<li><b>${G.mode === "free" ? "משחק חופשי" : "תרגול"}:</b> שאלות אקראיות, בלי טבלה. אפשר לשחק כמה שרוצים</li>`;
+  const goLabel = G.resumed ? `להמשיך משאלה ${G.i + 1}` : daily ? "להתחיל את האתגר" : "להתחיל";
+  // שחקנים חוזרים כבר מכירים את החוקים: הם מקופלים מתחת לכפתור
+  const returning = sk.total >= 1;
+  const rulesList = `<ul class="rules">
+      ${modeRule}
+      <li><b>${G.questions.length} שאלות,</b> ${TIME_LIMIT} שניות לבחור אחת מארבע שנים</li>
+      <li><b>${MAX_PTS} נקודות</b> לתשובה נכונה תוך ${GRACE} שניות, ופחות ככל שמתעכבים</li>
+    </ul>`;
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
     <div class="day">
       <span class="num">${d.getDate()}</span>
       <div class="month">${MONTHS[d.getMonth()]} ${modeTag}</div>
       ${G.mode === "practice" ? "" : `<div class="weekday">${weekday}</div>`}
     </div>
-    ${streakLine}
     <p class="lead">מה קרה ב${esc(G.title)}, ובאיזו שנה?</p>
-    <ul class="rules">
-      ${modeRule}
-      <li><b>${G.questions.length} שאלות,</b> ${TIME_LIMIT} שניות לבחור אחת מארבע שנים</li>
-      <li><b>${MAX_PTS} נקודות</b> לתשובה נכונה תוך ${GRACE} שניות, ופחות ככל שמתעכבים</li>
-    </ul>
-    <div class="actions"><button class="btn main" id="go">${daily ? "להתחיל את האתגר" : "להתחיל"}</button></div>
+    ${streakBox}
+    ${returning ? "" : rulesList}
+    <div class="actions"><button class="btn main" id="go">${goLabel}</button></div>
+    ${returning ? `<details class="how"><summary>איך משחקים</summary>${rulesList}</details>` : ""}
+    ${G.resumed ? `<p class="small-note">האתגר נקטע באמצע. ענית כבר על ${G.i} שאלות${G.qStart ? ", והשעון של השאלה שנקטעה המשיך לרוץ" : ""}.</p>` : ""}
     ${daily ? "" : '<div class="actions" style="margin-top:8px"><button class="btn" id="toDaily">חזרה לאתגר היומי</button></div>'}
   </div></div></div>`;
-  $("#go").onclick = () => {
-    tearThen(showRound);
-  };
+  $("#go").onclick = () => { audioInit(); tearThen(() => countdown(showRound)); };
   if ($("#toDaily")) $("#toDaily").onclick = () => boot(new Date(), "daily");
 }
 
@@ -397,6 +635,26 @@ function tearThen(fn){
   if (!p || reduced) return fn();
   p.classList.add("tear");
   setTimeout(fn, 430);
+}
+
+// 3, 2, 1 לפני השאלה הראשונה, כדי שהשעון לא יתפוס אף אחד לא מוכן
+function countdown(fn){
+  window.scrollTo(0, 0);
+  app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
+    <div class="ready"><div class="label">מתחילים בעוד</div><span class="num" id="cd" aria-live="assertive">3</span></div>
+  </div></div></div>`;
+  let n = 3;
+  const step = () => {
+    const el = $("#cd");
+    if (!el) return;                      // המסך הוחלף בינתיים
+    if (n === 0){ SFX.go(); return fn(); }
+    el.textContent = n;
+    el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop");
+    SFX.count();
+    n--;
+    setTimeout(step, 620);
+  };
+  step();
 }
 
 function trackHtml(){
@@ -415,21 +673,41 @@ function showRound(){
   app.innerHTML = `<div class="pad"><div class="page">${binding()}
     <div class="timer"><i id="bar"></i></div>
     <div class="page-body">
-      <div class="round-head"><span class="cat ${q.cat}">${CAT_LABEL[q.cat]}</span><span class="secs" id="secs">${TIME_LIMIT}</span></div>
+      <div class="round-head"><span class="cat ${q.cat}">${CAT_LABEL[q.cat]}</span>
+        <span class="clock"><span class="worth" id="worth" dir="ltr" title="כמה שווה תשובה נכונה עכשיו">+${MAX_PTS}</span><span class="secs" id="secs">${TIME_LIMIT}</span></span></div>
       <p class="clue">${maskText(q.t)}</p>
       <div class="opts">${q.options.map((y,k) => `<button class="opt" data-y="${y}" aria-label="${fmtYear(y)}"><span class="k">${k+1}</span>${fmtYear(y)}</button>`).join("")}</div>
       <div class="feedback" id="fb" aria-live="polite"></div>
+      <div class="ago" id="ago"></div>
     </div></div></div>
-    ${trackHtml()}`;
+    ${trackHtml()}
+    <div class="hint" id="hint">שאלה ${G.i + 1} מתוך ${G.questions.length}</div>`;
   document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.y));
   document.onkeydown = e => { const k = +e.key; if (k >= 1 && k <= 4) answer(q.options[k-1]); };
-  roundStart = performance.now();
-  const bar = $("#bar"), secs = $("#secs");
+  // שאלה שנקטעה ברענון ממשיכה מהזמן שכבר עבר
+  const startedAt = G.qStart || Date.now();
+  const carried = Math.min(TIME_LIMIT, Math.max(0, (Date.now() - startedAt) / 1000));
+  G.qStart = null;
+  saveProgress(startedAt);
+  roundStart = performance.now() - carried * 1000;
+  const bar = $("#bar"), secs = $("#secs"), worth = $("#worth");
+  let lastSec = null;
   const tick = () => {
-    const left = Math.max(0, TIME_LIMIT - (performance.now() - roundStart) / 1000);
+    const elapsed = (performance.now() - roundStart) / 1000;
+    const left = Math.max(0, TIME_LIMIT - elapsed);
+    const sec = Math.ceil(left);
     bar.style.transform = `scaleX(${left / TIME_LIMIT})`;
-    secs.textContent = Math.ceil(left);
-    secs.classList.toggle("hurry", left < 3);
+    if (sec !== lastSec){
+      secs.textContent = sec;
+      if (lastSec !== null && sec <= 3 && sec > 0) SFX.tick();
+      lastSec = sec;
+    }
+    const hurry = left < 3;
+    secs.classList.toggle("hurry", hurry);
+    bar.classList.toggle("hurry", hurry);
+    const w = ptsFor(elapsed);
+    worth.textContent = "+" + w;
+    worth.classList.toggle("low", w < MAX_PTS);
     if (left <= 0) return answer(null);
     timerRAF = requestAnimationFrame(tick);
   };
@@ -444,18 +722,43 @@ function answer(year){
   const q = G.questions[G.i];
   const elapsed = Math.min(TIME_LIMIT, (performance.now() - roundStart) / 1000);
   const correct = year === q.y;
-  const pts = !correct ? 0 : elapsed <= GRACE ? MAX_PTS
-    : Math.round(MAX_PTS - (MAX_PTS - MIN_PTS) * (elapsed - GRACE) / (TIME_LIMIT - GRACE));
+  const pts = correct ? ptsFor(elapsed) : 0;
   G.answers.push({ y: q.y, pick: year, correct, pts, time: +elapsed.toFixed(2), t: q.t, cat: q.cat, m: q.m });
+  saveProgress(null);
   document.querySelectorAll(".opt").forEach(b => {
     const y = +b.dataset.y; b.disabled = true;
     b.classList.add(y === q.y ? "right" : y === year ? "wrong" : "dim");
   });
+  $("#secs").classList.remove("hurry");
+  // כמה תשובות נכונות ברצף (רק לתצוגה, לא משנה את הניקוד)
+  let combo = 0;
+  for (let k = G.answers.length - 1; k >= 0 && G.answers[k].correct; k--) combo++;
   const fb = $("#fb");
   fb.style.color = correct ? "var(--ok)" : "var(--bad)";
-  fb.textContent = year === null ? `נגמר הזמן. התשובה: ${fmtYear(q.y)}` : correct ? `נכון, ${pts} נקודות` : `לא נכון. התשובה: ${fmtYear(q.y)}`;
+  fb.innerHTML = year === null ? `נגמר הזמן. התשובה: ${fmtYear(q.y)}`
+    : correct ? `נכון, ${pts} נקודות${combo >= 3 ? ` · ${ICON.flame}${combo} ברצף` : ""}`
+    : `לא נכון. התשובה: ${fmtYear(q.y)}`;
+  fb.classList.add("show");
+  $("#ago").textContent = `זה היה ${yearsAgo(q.y)}`;
+  correct ? SFX.ok() : SFX.bad();
   setScore(G.answers.reduce((s,a) => s + a.pts, 0));
-  setTimeout(() => tearThen(() => { G.i++; G.i < G.questions.length ? showRound() : finish(); }), REVEAL_MS);
+  // מעבר אוטומטי, או מיד בהקשה / Enter / רווח
+  let moved = false;
+  const go = () => {
+    if (moved) return;
+    moved = true;
+    clearTimeout(auto);
+    document.onkeydown = null;
+    const pg = $(".page"); if (pg) pg.onclick = null;
+    tearThen(() => { G.i++; G.i < G.questions.length ? showRound() : finish(); });
+  };
+  const auto = setTimeout(go, REVEAL_MS);
+  setTimeout(() => {
+    if (moved) return;
+    const pg = $(".page"); if (pg){ pg.onclick = go; pg.style.cursor = "pointer"; }
+    document.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); } };
+    const h = $("#hint"); if (h) h.textContent = "אפשר להקיש על הדף כדי להמשיך";
+  }, 450);
 }
 
 function finish(){
@@ -468,6 +771,7 @@ function finish(){
   if (G.mode === "daily"){
     st.daily = st.daily || {};
     st.daily[G.dateStr] = res;
+    delete st.progress;
     // שומרים רק 60 ימים אחרונים של תוצאות מלאות (מספיק לרצף), כדי לא לנפח את האחסון
     const keys = Object.keys(st.daily).sort();
     keys.slice(0, Math.max(0, keys.length - 400)).forEach(k => delete st.daily[k]);
@@ -497,56 +801,109 @@ function teaser(res){
 function shareText(res){
   const daily = res.mode === "daily";
   const q = teaser(res);
+  const sk = streakInfo();
   const lines = [
     daily ? `📅 היום, לפני… | האתגר של ${res.title}` : `📅 היום, לפני… | ${res.title}`,
     "",
+    res.answers.map(a => a.correct ? "🟩" : "🟥").join(""),
     `קיבלתי ${res.total} מתוך ${res.max} 🎯`,
   ];
+  if (daily && sk.cur >= 2) lines.push(`🔥 ${sk.cur} ימים ברצף`);
   if (daily && res.pct !== undefined && res.pct !== null) lines.push(`עקפתי ${res.pct}% מהשחקנים היום`);
   if (q) lines.push("", daily ? "שאלה אחת מהאתגר, בלי לגלות:" : "שאלה אחת מהמשחק, בלי לגלות:", `${q} 🤔`);
   lines.push("", `נראה אתכם 👇`, GAME_URL);
   return lines.join("\n");
 }
 
+function gradeFor(res){
+  const p = res.max ? res.total / res.max : 0;
+  return p >= 1 ? "מושלם. מכונת זמן מהלכת" : p >= .85 ? "זיכרון של פיל" : p >= .7 ? "היסטוריה זה הצד החזק שלך"
+    : p >= .5 ? "לא רע בכלל" : p >= .3 ? "יש על מה לבנות" : "מחר דף חדש";
+}
+function untilMidnight(){ const n = new Date(), m = new Date(n); m.setHours(24, 0, 0, 0); return m - n; }
+const fmtClock = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return `${pad(Math.floor(s / 3600))}:${pad(Math.floor(s % 3600 / 60))}:${pad(s % 60)}`; };
+
 function showSummary(res, mode, fresh=false){
   window.scrollTo(0, 0);
+  clearScreenTimers();
   setScore(null);
   const daily = mode === "daily";
   const sk = streakInfo();
+  const ms = daily ? myStats(res.date) : null;
   const tag = mode === "free" ? '<span class="tag">משחק חופשי</span>' : mode === "practice" ? '<span class="tag">תרגול</span>' : "";
-  const streakBox = daily && sk.cur >= 2 ? `<p class="streak">🔥 ${sk.cur} ${sk.cur === 1 ? "יום" : "ימים"} ברצף${sk.best > sk.cur ? `. השיא שלך: ${sk.best}` : ""}</p>` : "";
+  const newBest = daily && fresh && ms.prevBest !== null && res.total > ms.prevBest;
+  const milestone = daily && fresh && STREAK_MILESTONES.includes(sk.cur);
+  const badges = (newBest ? `<span class="badge">${ICON.trophy}שיא אישי חדש</span>` : "") + (milestone ? `<span class="badge">${ICON.flame}${daysWord(sk.cur)} ברצף</span>` : "");
   const freeNote = mode === "free" && res.freeGames > 1 ? `<p class="small-note">משחק חופשי מספר ${res.freeGames} היום. השיא שלך במשחק חופשי היום: ${res.freeBest}.</p>` : "";
+  const isToday = res.date === todayStr(new Date());
+  const streakBox = !daily ? "" : `<div class="streak-box">
+      <div class="flame">${ICON.flame}<b>${sk.cur}</b> ${sk.cur === 1 ? "יום" : "ימים"} ברצף</div>
+      <div class="sub">${sk.cur <= 1 ? "חוזרים מחר, והרצף מתחיל לגדול" : sk.best > sk.cur ? `השיא שלך: ${daysWord(sk.best)}` : "זה השיא שלך. מחר ממשיכים"}</div>
+      ${weekStrip()}
+      <div class="next" id="next">${isToday ? `האתגר הבא בעוד <b id="nextClock" dir="ltr">${fmtClock(untilMidnight())}</b>` : ""}</div>
+    </div>`;
+  const statsBlock = daily && ms.played >= 2 ? `<div class="block"><h2>הסטטיסטיקה שלי</h2>
+      <div class="facts">
+        <div><b>${ms.played}</b>אתגרים</div>
+        <div><b>${ms.avg}</b>ציון ממוצע</div>
+        <div><b>${ms.best}</b>ציון שיא</div>
+        <div><b>${sk.best}</b>רצף שיא</div>
+      </div></div>` : "";
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body">
     <div class="result">
       <div class="label">${daily ? "האתגר היומי של " : ""}${esc(res.title)} ${tag}</div>
-      <span class="big">${res.total}</span><span class="of">מתוך ${res.max}</span>
-      <div class="squares" aria-hidden="true">${res.answers.map(a => `<span style="background:${a.correct ? "var(--ok)" : "var(--bad)"}"></span>`).join("")}</div>
+      <p class="grade">${gradeFor(res)}</p>
+      <div class="scoreline"><span class="big" id="big">${fresh ? 0 : res.total}</span><span class="of">מתוך ${res.max}</span></div>
+      <div class="squares" aria-hidden="true">${res.answers.map((a,k) => `<span style="background:${a.correct ? "var(--ok)" : "var(--bad)"};animation-delay:${fresh ? (k * 70) : 0}ms"></span>`).join("")}</div>
       <div class="facts">
         <div><b>${res.correct}/${res.answers.length}</b>תשובות נכונות</div>
         <div><b>${res.avgTime}</b>שניות לתשובה בממוצע</div>
       </div>
-      ${streakBox}
+      ${badges}
     </div>
-    <div class="actions">
-      <button class="btn main" id="share">שיתוף התוצאה</button>
+    <div class="actions"><button class="btn main wide" id="share">${ICON.share}שיתוף התוצאה</button></div>
+    ${freeNote}
+    ${streakBox}
+    <div class="actions sec">
       <button class="btn" id="again">${daily ? "משחק חופשי" : "עוד משחק"}</button>
       ${daily ? "" : '<button class="btn" id="toDaily">לאתגר היומי</button>'}
+      <button class="btn" id="practice">תרגול בתאריך אקראי</button>
     </div>
-    ${freeNote}
     <div id="board">${daily && SCRIPT_URL ? '<div class="block"><div class="loader">בודק איך הלך לשאר השחקנים</div></div>' : ""}</div>
+    ${statsBlock}
     <div class="block">
       <details class="rounds"><summary>השאלות והתשובות</summary>
       ${res.answers.map(a => `<div class="rrow">
         <div class="yr ${a.correct ? "ok" : "bad"}">${fmtYear(a.y)}</div>
         <div><span class="cat ${a.cat}" style="font-size:.8rem">${CAT_LABEL[a.cat]}</span><br>${esc(a.t)}
-          <div class="meta">${a.pick === null ? "לא נבחרה תשובה" : a.correct ? `ענית נכון תוך ${a.time} שניות` : `בחרת ${fmtYear(a.pick)}`}
+          <div class="meta">${a.pick === null ? "לא נבחרה תשובה" : a.correct ? `ענית נכון תוך ${a.time} שניות` : `בחרת ${fmtYear(a.pick)}`} | ${yearsAgo(a.y)}
           ${a.m ? ` | <a href="${wikiLink(a.m)}" target="_blank" rel="noopener">${esc(a.m)} בוויקיפדיה</a>` : ""}</div></div>
       </div>`).join("")}
       </details>
     </div>
-    <div class="actions"><button class="btn" id="practice">תרגול בתאריך אקראי</button></div>
-    ${daily ? '<p class="small-note">אתגר חדש מחכה מחר.</p>' : ""}
   </div></div></div>`;
+
+  if (fresh){
+    countUp($("#big"), 0, res.total, 900);
+    const great = res.max && res.total / res.max >= .8;
+    if (great || newBest || milestone){ SFX.win(); confetti(res.total === res.max ? 80 : 44); } else SFX.done();
+  }
+  // שעון עד האתגר הבא. כשהוא מתאפס (או שהדף נשאר פתוח מאתמול) מציעים את האתגר החדש
+  if (daily){
+    const offerNew = () => {
+      clearScreenTimers();
+      const n = $("#next"); if (!n) return;
+      n.innerHTML = '<button class="btn main" id="newDay">האתגר של היום מוכן</button>';
+      $("#newDay").onclick = () => boot(new Date(), "daily");
+    };
+    if (!isToday) offerNew();
+    else nextTick = setInterval(() => {
+      const c = $("#nextClock");
+      if (!c) return clearScreenTimers();
+      if (todayStr(new Date()) !== res.date) return offerNew();
+      c.textContent = fmtClock(untilMidnight());
+    }, 1000);
+  }
   $("#share").onclick = async () => {
     const text = shareText(res);
     if (navigator.share && matchMedia("(pointer:coarse)").matches){
@@ -555,9 +912,9 @@ function showSummary(res, mode, fresh=false){
     if (!navigator.clipboard) return prompt("העתיקו:", text);
     navigator.clipboard.writeText(text).then(() => toast("התוצאה הועתקה, אפשר להדביק"), () => prompt("העתיקו:", text));
   };
-  $("#again").onclick = () => boot(new Date(), mode === "practice" ? "practice_again" : "free");
+  $("#again").onclick = () => { audioInit(); boot(new Date(), mode === "practice" ? "practice_again" : "free"); };
   if ($("#toDaily")) $("#toDaily").onclick = () => boot(new Date(), "daily");
-  $("#practice").onclick = () => boot(randomDate(), "practice");
+  $("#practice").onclick = () => { audioInit(); boot(randomDate(), "practice"); };
   if (daily && SCRIPT_URL) loadBoard(res, fresh);
 }
 
@@ -565,9 +922,9 @@ function randomDate(){ const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.r
 
 /* ======================= השוואה לשחקנים (Apps Script) ======================= */
 async function loadBoard(res, fresh){
-  const box = $("#board");
   const st = store();
   const needPost = fresh || !(st.sent2 || {})[res.date];
+  const box = () => { const b = $("#board"); return b && b.isConnected ? b : null; };
   // בעומס השרת עונה "busy" - מנסים שוב עם המתנה הולכת וגדלה (ופיזור אקראי, שלא כולם ינסו יחד)
   for (let attempt = 0; attempt < 6; attempt++){
     try {
@@ -585,15 +942,16 @@ async function loadBoard(res, fresh){
           res.pct = stats.percentile;
           const s3 = store(); if (s3.daily && s3.daily[res.date]){ s3.daily[res.date].pct = stats.percentile; save(s3); }
         }
-        box.innerHTML = boardHtml(stats, res);
+        if (box()) box().innerHTML = boardHtml(stats, res);
         return;
       }
       if (!stats.retry) throw new Error(stats.error || "תשובה לא תקינה מהשרת");
     } catch(e){
-      if (attempt === 5){ box.innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שמורה במכשיר הזה ותישלח בכניסה הבאה.</div>`; return; }
+      if (attempt === 5){ if (box()) box().innerHTML = `<div class="block small-note">טבלת השחקנים לא נטענה כרגע. התוצאה שמורה במכשיר הזה ותישלח בכניסה הבאה.</div>`; return; }
     }
+    if (!box()) return;                 // השחקן כבר עבר למסך אחר
     const wait = Math.min(15000, 800 * 2 ** attempt) * (0.5 + Math.random());
-    if (attempt === 1) box.innerHTML = '<div class="block"><div class="loader">יש הרבה שחקנים כרגע, עוד רגע</div></div>';
+    if (attempt === 1) box().innerHTML = '<div class="block"><div class="loader">יש הרבה שחקנים כרגע, עוד רגע</div></div>';
     await new Promise(r => setTimeout(r, wait));
   }
 }
@@ -625,9 +983,11 @@ function showLoadError(err, date, mode){
   window.scrollTo(0, 0);
   app.innerHTML = `<div class="pad"><div class="page">${binding()}<div class="page-body" style="text-align:center">
     <p><b>הנתונים של היום לא נטענו</b><br><span class="small-note">${esc(err.message)}</span></p>
+    <div class="actions"><button class="btn main" id="retry">לנסות שוב</button></div>
     <p class="small-note">אם פתחת את הקובץ ישירות מהמחשב, טען את קובץ הנתונים כאן:</p>
     <div class="drop"><input type="file" id="file" accept=".json" multiple><br><span class="small-note">on_this_day.json או קובצי MM-DD.json</span></div>
   </div></div></div>`;
+  $("#retry").onclick = () => boot(date, mode);
   $("#file").onchange = async e => {
     LOCAL_DAYS = {};
     for (const f of e.target.files){
