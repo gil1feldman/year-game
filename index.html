@@ -992,7 +992,7 @@ function startBoard(res, fresh){
 
 // תשובה לכל שאלה, לפי הסדר - לאחוזי ההצלחה של כל שאלה בגיליון.
 // id: סוג + שנה (למשל e1987) - קבוע לאותה שאלה, ובאתגר היומי אין שתי שאלות עם אותה שנה
-const itemAnswers = res => res.answers.map(a => ({ id: a.cat[0] + a.y, ok: a.correct ? 1 : 0, t: a.time, y: a.pick }));
+const itemAnswers = res => res.answers.map(a => ({ id: a.cat[0] + a.y, ok: a.correct ? 1 : 0, t: a.time, y: a.pick, q: a.t }));
 
 // מחזיר את הסטטיסטיקה, או null אם לא הצליח
 async function fetchStats(res, needPost){
