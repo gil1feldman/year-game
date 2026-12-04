@@ -1023,7 +1023,7 @@ function logPractice(res){
   try {
     const body = { kind: "practice", mode: res.mode, day: res.date.slice(5), player: playerId(),
       score: res.total, correct: res.correct, avgTime: res.avgTime,
-      answers: res.answers.map(a => ({ id: a.cat[0] + a.y, ok: a.correct ? 1 : 0, t: a.time, y: a.pick })) };
+      answers: res.answers.map(a => ({ id: a.cat[0] + a.y, ok: a.correct ? 1 : 0, t: a.time, y: a.pick, q: a.t })) };
     fetch(SCRIPT_URL, { method: "POST", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) }).catch(() => {});
   } catch(e){}
 }
