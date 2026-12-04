@@ -280,6 +280,7 @@ const GRACE = 3;               // תשובה נכונה תוך GRACE שניות 
 const REVEAL_MS = 2200;        // כמה זמן רואים את התשובה לפני מעבר אוטומטי (אפשר לדלג בהקשה)
 const DAILY_RECENT = 5;      // באתגר היומי: לפחות 5 שאלות שהתשובה עליהן מ-30 השנים האחרונות
 const RECENT_YEARS = 30;
+const MIX = {events: 6, births: 2, deaths: 2};   // כמה שאלות מכל סוג בכל משחק (הסכום = ROUNDS)
 const SOUND_DEFAULT = true;    // צלילים ורטט דולקים כברירת מחדל (השחקן יכול לכבות בכפתור שבכותרת)
 const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 const STORE_KEY = "yearGame_v2";
@@ -468,8 +469,11 @@ function buildQuestions(day, seed, minRecent=0){
   const used = new Set(), qs = [], count = {events:0, births:0, deaths:0};
   for (let slot = 0; slot < ROUNDS * 2 && qs.length < ROUNDS; slot++){
     const needRecent = qs.length < minRecent;     // קודם ממלאים את השאלות מהשנים האחרונות
-    // מעדיפים את הסוג שיש ממנו הכי מעט שאלות עד עכשיו, כדי לשמור על איזון
-    const cats = shuffle(["events","births","deaths"], rand).sort((x,y) => count[x] - count[y]);
+    // לפי החלוקה ב-MIX: קודם הסוג שהכי רחוק מהמכסה שלו. אם אין בו מספיק פריטים ביום הזה,
+    // משלימים מסוג אחר, כדי שתמיד יהיו 10 שאלות
+    const fill = c => count[c] / MIX[c];
+    const open = shuffle(["events","births","deaths"], rand).filter(c => count[c] < MIX[c]).sort((x,y) => fill(x) - fill(y));
+    const cats = [...open, ...["events","births","deaths"].filter(c => !open.includes(c))];
     let picked = null;
     for (const cat of cats){
       let pool = day[cat].filter(it => ok(it) && !used.has(it.y) && (!needRecent || it.y >= recentFrom));
