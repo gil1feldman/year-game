@@ -284,6 +284,8 @@ const MIX = {events: 6, births: 2, deaths: 2};   // כמה שאלות מכל ס�
 const SOUND_DEFAULT = true;    // צלילים ורטט דולקים כברירת מחדל (השחקן יכול לכבות בכפתור שבכותרת)
 const STREAK_MILESTONES = [3, 7, 14, 30, 50, 100, 200, 365];
 const STORE_KEY = "yearGame_v2";
+const DAY_ONE = "2026-11-27";  // היום הראשון של האתגר היומי = #1 בשיתוף
+const SHARE_IMAGE = false;     // false: משתפים טקסט + קישור, והרשת מציגה כרטיס עם og.png. true: מצרפים תמונת תוצאה (אז אין כרטיס קישור)
 const MONTHS = ["ינואר","פברואר","מרץ","אפריל","מאי","יוני","יולי","אוגוסט","ספטמבר","אוקטובר","נובמבר","דצמבר"];
 const CAT_LABEL = {events:"אירוע", births:"נולד/ה", deaths:"נפטר/ה"};
 
@@ -814,19 +816,15 @@ function teaser(res){
   return `באיזו שנה ${pick.t.replace(/[.\s]+$/, "")}?`;
 }
 
+const challengeNo = date => Math.round((new Date(date + "T12:00:00") - new Date(DAY_ONE + "T12:00:00")) / 864e5) + 1;
+
+// קצר, בסגנון משחקים יומיים: כותרת עם מספר האתגר והניקוד, שורה אחת, ריבועים, קישור (שנפתח לכרטיס עם תמונה)
 function shareText(res){
   const daily = res.mode === "daily";
-  const q = teaser(res);
-  const lines = [
-    daily ? `📅 היום, לפני… | האתגר של ${res.title}` : `📅 היום, לפני… | ${res.title}`,
-    "",
-    res.answers.map(a => a.correct ? "🟩" : "🟥").join(""),
-    `קיבלתי ${res.total} מתוך ${res.max} 🎯`,
-  ];
-  if (daily && res.pct !== undefined && res.pct !== null) lines.push(`עקפתי ${res.pct}% מהשחקנים היום`);
-  if (q) lines.push("", daily ? "שאלה אחת מהאתגר, בלי לגלות:" : "שאלה אחת מהמשחק, בלי לגלות:", `${q} 🤔`);
-  lines.push("", `נראה אתכם 👇`, GAME_URL);
-  return lines.join("\n");
+  const head = daily ? `היום, לפני… #${challengeNo(res.date)} · ${res.total} נקודות`
+    : `היום, לפני… · ${res.mode === "free" ? "משחק חופשי" : "תרגול"} · ${res.total} נקודות`;
+  const line = daily && res.pct !== undefined && res.pct !== null ? `עקפתי ${res.pct}% מהשחקנים היום` : gradeFor(res);
+  return [head, line, res.answers.map(a => a.correct ? "🟩" : "🟥").join(""), GAME_URL].join("\n");
 }
 
 /* ---------- תמונת תוצאה לשיתוף (מצוירת במכשיר, מצורפת להודעה) ---------- */
@@ -957,7 +955,7 @@ function showSummary(res, mode, fresh=false){
     }, 1000);
   }
   shareFile = null;
-  makeShareImage(res).then(f => { shareFile = f; });      // מוכנה מראש, כדי שהשיתוף ייפתח מיד בלחיצה
+  if (SHARE_IMAGE) makeShareImage(res).then(f => { shareFile = f; });      // מוכנה מראש, כדי שהשיתוף ייפתח מיד בלחיצה
   $("#share").onclick = async () => {
     const text = shareText(res);
     if (navigator.share && matchMedia("(pointer:coarse)").matches){
