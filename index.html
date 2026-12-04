@@ -93,6 +93,9 @@ button{font-family:inherit}
 .actions{display:flex;justify-content:center;gap:10px;flex-wrap:wrap;margin-top:22px}
 .actions.sec{margin-top:14px}
 .actions.sec .btn{font-size:.92rem;padding:8px 14px}
+.picker{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px}
+.picker[hidden]{display:none}
+.picker select{font-family:inherit;font-size:1rem;padding:8px 10px;border-radius:10px;border:2px solid var(--line);background:var(--btn);color:var(--ink)}
 .btn.wide{width:100%;max-width:380px}
 details.how{max-width:340px;margin:14px auto 0;text-align:center}
 details.how summary{cursor:pointer;color:var(--soft);font-size:.9rem;text-decoration:underline;text-underline-offset:3px;list-style:none}
@@ -519,7 +522,7 @@ let G = null;
 let nextTick = null;                   // שעון "האתגר הבא בעוד"
 function clearScreenTimers(){ clearInterval(nextTick); nextTick = null; }
 
-// mode: "daily" = האתגר היומי (זהה לכולם, נכנס לטבלה) | "free" = משחק חופשי מהתאריך של היום | "practice" = תאריך אקראי
+// mode: "daily" = האתגר היומי (זהה לכולם, נכנס לטבלה) | "free" = משחק חופשי מהתאריך של היום | "practice" = תאריך אקראי | "pick" = תאריך שהשחקן בחר
 async function boot(date, mode="daily"){
   if (mode === "practice_again"){ date = randomDate(); mode = "practice"; }
   const key = `${pad(date.getMonth()+1)}-${pad(date.getDate())}`;
@@ -602,7 +605,7 @@ function showIntro(){
   const d = G.date, daily = G.mode === "daily";
   const weekday = new Intl.DateTimeFormat("he-IL", {weekday:"long"}).format(d);
   const sk = streakInfo();
-  const modeTag = G.mode === "free" ? '<span class="tag">משחק חופשי</span>' : G.mode === "practice" ? '<span class="tag">תרגול</span>' : "";
+  const modeTag = MODE_TAG(G.mode);
   // שחקנים חוזרים רואים את הרצף ואת השבוע האחרון; מי שהרצף שלו בסכנה מקבל תזכורת
   let streakBox = "";
   if (daily && sk.total >= 1){
@@ -613,7 +616,7 @@ function showIntro(){
   }
   const modeRule = daily
     ? `<li><b>האתגר היומי:</b> כולם מקבלים היום את אותן שאלות, ורק הוא נכנס לטבלה</li>`
-    : `<li><b>${G.mode === "free" ? "משחק חופשי" : "תרגול"}:</b> שאלות אקראיות, בלי טבלה. אפשר לשחק כמה שרוצים</li>`;
+    : `<li><b>${G.mode === "free" ? "משחק חופשי" : G.mode === "pick" ? "התאריך שבחרת" : "תרגול"}:</b> שאלות אקראיות, בלי טבלה. אפשר לשחק כמה שרוצים</li>`;
   const goLabel = G.resumed ? `להמשיך משאלה ${G.i + 1}` : daily ? "להתחיל את האתגר" : "להתחיל";
   // שחקנים חוזרים כבר מכירים את החוקים: הם מקופלים מתחת לכפתור
   const returning = sk.total >= 1;
@@ -626,7 +629,7 @@ function showIntro(){
     <div class="day">
       <span class="num">${d.getDate()}</span>
       <div class="month">${MONTHS[d.getMonth()]} ${modeTag}</div>
-      ${G.mode === "practice" ? "" : `<div class="weekday">${weekday}</div>`}
+      ${G.mode === "practice" || G.mode === "pick" ? "" : `<div class="weekday">${weekday}</div>`}
     </div>
     <p class="lead">מה קרה ב${esc(G.title)}, ובאיזו שנה?</p>
     ${streakBox}
@@ -739,6 +742,7 @@ function answer(year){
   if (G.answers.length >= G.questions.length){
     G.res = buildResult();
     if (G.mode === "daily" && SCRIPT_URL) startBoard(G.res, true);
+    else if (SCRIPT_URL) logPractice(G.res);           // משחקים שאינם האתגר: נרשמים בנפרד, בלי לחכות לתשובה
   }
   document.querySelectorAll(".opt").forEach(b => {
     const y = +b.dataset.y; b.disabled = true;
@@ -883,7 +887,7 @@ function showSummary(res, mode, fresh=false){
   const daily = mode === "daily";
   const sk = streakInfo();
   const ms = daily ? myStats(res.date) : null;
-  const tag = mode === "free" ? '<span class="tag">משחק חופשי</span>' : mode === "practice" ? '<span class="tag">תרגול</span>' : "";
+  const tag = MODE_TAG(mode);
   const newBest = daily && fresh && ms.prevBest !== null && res.total > ms.prevBest;
   const milestone = daily && fresh && STREAK_MILESTONES.includes(sk.cur);
   const badges = (newBest ? `<span class="badge">${ICON.trophy}שיא אישי חדש</span>` : "") + (milestone ? `<span class="badge">${ICON.flame}${daysWord(sk.cur)} ברצף</span>` : "");
@@ -920,8 +924,15 @@ function showSummary(res, mode, fresh=false){
     <div class="actions sec">
       <button class="btn" id="again">${daily ? "משחק חופשי" : "עוד משחק"}</button>
       ${daily ? "" : '<button class="btn" id="toDaily">לאתגר היומי</button>'}
-      <button class="btn" id="practice">תרגול בתאריך אקראי</button>
+      <button class="btn" id="practice">תאריך אקראי</button>
+      <button class="btn" id="pickOpen">תאריך לבחירתך</button>
     </div>
+    <div class="picker" id="picker" hidden>
+      <select id="pickD" aria-label="יום"></select>
+      <select id="pickM" aria-label="חודש">${MONTHS.map((m,k) => `<option value="${k}">${m}</option>`).join("")}</select>
+      <button class="btn main" id="pickGo">לשחק</button>
+    </div>
+    <p class="small-note" id="pickNote" hidden>למשל יום ההולדת שלך: מה קרה בתאריך הזה לאורך השנים?</p>
     <div id="board" data-date="${res.date}">${!(daily && SCRIPT_URL) ? "" : cachedBoard(res) ? boardHtml(cachedBoard(res), res) : '<div class="block"><div class="loader">בודק איך הלך לשאר השחקנים</div></div>'}</div>
     ${statsBlock}
     <div class="block">
@@ -973,10 +984,48 @@ function showSummary(res, mode, fresh=false){
     if (!navigator.clipboard) return prompt("העתיקו:", text);
     navigator.clipboard.writeText(text).then(() => toast("התוצאה הועתקה, אפשר להדביק"), () => prompt("העתיקו:", text));
   };
-  $("#again").onclick = () => { audioInit(); boot(new Date(), mode === "practice" ? "practice_again" : "free"); };
+  $("#again").onclick = () => { audioInit(); mode === "pick" ? boot(new Date(res.date + "T12:00:00"), "pick") : boot(new Date(), mode === "practice" ? "practice_again" : "free"); };
   if ($("#toDaily")) $("#toDaily").onclick = () => boot(new Date(), "daily");
   $("#practice").onclick = () => { audioInit(); boot(randomDate(), "practice"); };
+  setupPicker();
   if (daily && SCRIPT_URL) loadBoard(res, fresh);
+}
+
+const MODE_TAG = m => m === "free" ? '<span class="tag">משחק חופשי</span>' : m === "practice" ? '<span class="tag">תרגול</span>'
+  : m === "pick" ? '<span class="tag">התאריך שבחרת</span>' : "";
+
+/* ---------- בחירת תאריך (יום + חודש). האחרון שנבחר נשמר, כי רבים יחזרו ליום ההולדת שלהם ---------- */
+function setupPicker(){
+  const d = $("#pickD"), m = $("#pickM");
+  const last = (store().pick || "").split("-").map(Number);     // "MM-DD"
+  const fillDays = keep => {
+    const n = new Date(2024, +m.value + 1, 0).getDate();          // 2024: שנה מעוברת, כדי ש-29 בפברואר יהיה זמין
+    d.innerHTML = Array.from({length: n}, (_, k) => `<option value="${k+1}">${k+1}</option>`).join("");
+    d.value = Math.min(keep || 1, n);
+  };
+  m.value = last[0] ? last[0] - 1 : new Date().getMonth();
+  fillDays(last[1] || new Date().getDate());
+  m.onchange = () => fillDays(+d.value);
+  $("#pickOpen").onclick = () => { $("#picker").hidden = false; $("#pickNote").hidden = false; $("#pickOpen").hidden = true; d.focus(); };
+  $("#pickGo").onclick = () => {
+    const mm = +m.value, dd = +d.value;
+    const s = store(); s.pick = `${pad(mm + 1)}-${pad(dd)}`; save(s);
+    // 29 בפברואר רק בשנה מעוברת; אחרת השנה הנוכחית
+    const date = mm === 1 && dd === 29 ? new Date(2024, 1, 29, 12) : new Date(new Date().getFullYear(), mm, dd, 12);
+    audioInit();
+    boot(date, "pick");
+  };
+}
+
+/* ---------- רישום משחקים שאינם האתגר היומי (גיליון "practice" נפרד) ----------
+ * נשלח פעם אחת בסוף המשחק, בלי לחכות לתשובה ובלי ניסיונות חוזרים - לא משפיע על המשחק */
+function logPractice(res){
+  try {
+    const body = { kind: "practice", mode: res.mode, day: res.date.slice(5), player: playerId(),
+      score: res.total, correct: res.correct, avgTime: res.avgTime,
+      answers: res.answers.map(a => ({ id: a.cat[0] + a.y, ok: a.correct ? 1 : 0, t: a.time, y: a.pick })) };
+    fetch(SCRIPT_URL, { method: "POST", keepalive: true, headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify(body) }).catch(() => {});
+  } catch(e){}
 }
 
 function randomDate(){ const d = new Date(); d.setMonth(0, 1 + Math.floor(Math.random() * 365)); return d; }
